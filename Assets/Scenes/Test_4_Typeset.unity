@@ -10008,7 +10008,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: -500}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &988162508
 GameObject:
@@ -16125,6 +16125,7 @@ GameObject:
   - component: {fileID: 1634389805}
   - component: {fileID: 1634389804}
   - component: {fileID: 1634389806}
+  - component: {fileID: 1634389807}
   m_Layer: 5
   m_Name: Woodcaver
   m_TagString: Untagged
@@ -16210,6 +16211,36 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1634389807
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1634389802}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8401958195bbc34d91a16f9d4ed03ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  idleTag: Idle
+  dangleTag: Dangle
+  layer: 0
+  idleRepeatChance: 0.5
+  actionTriggers:
+  - EyeBlink
+  - LookAround
+  - Stomp
+  grabTrigger: Grab
+  grabbedBool: Grabbed
+  dizzyTrigger: Dizzy
+  spinAngleThreshold: 1260
+  spinWindow: 1.5
+  minSampleDistance: 25
+  returnHomeOnRelease: 0
+  returnSmoothTime: 0.15
+  clampToParent: 1
+  areaInset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &1639911015
 GameObject:
   m_ObjectHideFlags: 0
@@ -16872,10 +16903,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1654538433}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 420, y: -10}
-  m_SizeDelta: {x: 800, y: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1675701061
 MonoBehaviour:
@@ -18794,6 +18825,7 @@ GameObject:
   - component: {fileID: 1848302203}
   - component: {fileID: 1848302202}
   - component: {fileID: 1848302204}
+  - component: {fileID: 1848302205}
   m_Layer: 5
   m_Name: Blacksmith
   m_TagString: Untagged
@@ -18879,6 +18911,36 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &1848302205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1848302200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8401958195bbc34d91a16f9d4ed03ee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  idleTag: Idle
+  dangleTag: Dangle
+  layer: 0
+  idleRepeatChance: 0.5
+  actionTriggers:
+  - EyeBlink
+  - LookAround
+  - Stomp
+  grabTrigger: Grab
+  grabbedBool: Grabbed
+  dizzyTrigger: Dizzy
+  spinAngleThreshold: 1260
+  spinWindow: 1.5
+  minSampleDistance: 25
+  returnHomeOnRelease: 0
+  returnSmoothTime: 0.15
+  clampToParent: 1
+  areaInset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &1870963693
 GameObject:
   m_ObjectHideFlags: 0
@@ -21009,10 +21071,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 846189801}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 420, y: -10}
-  m_SizeDelta: {x: 800, y: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2131261188
 MonoBehaviour:

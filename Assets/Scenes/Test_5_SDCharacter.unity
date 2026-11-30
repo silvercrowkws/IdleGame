@@ -239,7 +239,6 @@ MonoBehaviour:
   actionTriggers:
   - EyeBlink
   - LookAround
-  - Surprise
   - Stomp
 --- !u!1 &241226497
 GameObject:
@@ -619,7 +618,6 @@ MonoBehaviour:
   actionTriggers:
   - EyeBlink
   - LookAround
-  - Surprise
   - Stomp
 --- !u!1 &568579171
 GameObject:
