@@ -23,6 +23,14 @@ using UnityEngine.EventSystems;
 ///  - Any State → Dangle : Grab, Has Exit Time OFF, Can Transition To Self OFF
 ///  - Dangle → Dizzy / Dangle → Surprise / Dizzy → Surprise / Dizzy → Dangle / Surprise → Idle 는 지난번 표대로
 ///
+/// [3] Walk (Idle 에서 확률로 발동)
+///   Walk Trigger 가 발사되어 Walk 상태(Tag "Walk")에 들어오면, 360도 중 랜덤 방향으로 일정 거리를 걷는다.
+///   걷는 길이는 Walk 루프 "정수 바퀴"로 맞춰서, 애니메이션이 중간에 끊기지 않고 딱 떨어진다.
+///   이동은 Walk 애니메이션 진행도에 맞춰 이뤄지고, 다 걸으면 Walking = false 로 Idle 로 돌아간다.
+///   Animator : 파라미터 Walk(Trigger), Walking(Bool) / Walk 상태 Tag = "Walk", Loop Time ON
+///     Idle → Walk : Walk,  Has Exit Time OFF, Duration 0
+///     Walk → Idle : Walking == false,  Has Exit Time OFF, Duration 0
+///
 /// 필수 조건: Image 의 Raycast Target ON, 씬에 EventSystem + Canvas 의 Graphic Raycaster.
 /// </summary>
 [RequireComponent(typeof(Animator))]
@@ -44,13 +52,28 @@ public class CharacterIdleController : MonoBehaviour,
     [SerializeField]
     private string[] actionTriggers =
     {
-        "EyeBlink", "LookAround", "Stomp"
+        "EyeBlink", "LookAround", "Stomp", "Walk"
     };
 
     [Header("집어들기 파라미터 이름")]
     [SerializeField] private string grabTrigger = "Grab";
     [SerializeField] private string grabbedBool = "Grabbed";
     [SerializeField] private string dizzyTrigger = "Dizzy";
+
+    [Header("Walk")]
+    [Tooltip("Walk 상태에 지정한 Animator Tag")]
+    [SerializeField] private string walkTag = "Walk";
+    [SerializeField] private string walkTrigger = "Walk";
+    [SerializeField] private string walkingBool = "Walking";
+    [Tooltip("걷는 속도 (UI 단위/초). 발이 미끄러져 보이면 조절")]
+    [SerializeField] private float walkSpeed = 120f;
+    [Tooltip("한 번 걸을 때 이동 거리의 최소/최대 (UI 단위). 실제 거리는 Walk 루프 정수 바퀴로 맞춰짐")]
+    [SerializeField] private Vector2 walkDistanceRange = new Vector2(100f, 300f);
+
+    [Tooltip("왼쪽으로 걸을 때 좌우 반전(Scale X = -1)")]
+    [SerializeField] private bool flipWhenWalkingLeft = true;
+    [Tooltip("OFF : 걷기가 끝나면 원래 방향으로 되돌림 / ON : 마지막으로 향한 방향을 유지 (잡았다 놓아도 유지)")]
+    [SerializeField] private bool keepFlipAfterWalk = true;
 
     [Header("어지러움 판정 (빙글빙글 + 격한 좌우 흔들기)")]
     [Tooltip("최근 spinWindow 초 동안 쌓인 '방향 꺾임 각도 합'이 이 값(도)을 넘으면 Dizzy. 원 한 바퀴 = 360, 방향 반전 1번 = 180")]
@@ -78,6 +101,17 @@ public class CharacterIdleController : MonoBehaviour,
     private readonly List<int> actionHashes = new List<int>();
     private int grabHash, grabbedHash, dizzyHash;
     private bool grabReady;
+    private int walkHash, walkingHash;
+    private bool walkReady;
+    private Vector3 baseScale;
+
+    // Walk 진행 상태
+    private bool walkActive;
+    private Vector2 walkStartPos;
+    private Vector2 walkDir;
+    private float walkDist;
+    private int walkLoops;
+    private float walkStartNt;
 
     // Idle 판정
     private int judgedLoop = 0;
@@ -101,8 +135,10 @@ public class CharacterIdleController : MonoBehaviour,
     {
         animator = GetComponent<Animator>();
         rect = (RectTransform)transform;
+        baseScale = rect.localScale;
         parentRect = rect.parent as RectTransform;
 
+        BuildWalkParams();
         BuildActionList();
         BuildGrabParams();
     }
@@ -118,6 +154,8 @@ public class CharacterIdleController : MonoBehaviour,
         judgedLoop = 0;
         grabbed = false;
         returning = false;
+        walkActive = false;
+        RestoreFacing();
     }
 
     // ───────────────────────── 초기화 ─────────────────────────
@@ -130,9 +168,23 @@ public class CharacterIdleController : MonoBehaviour,
         {
             if (string.IsNullOrEmpty(name)) continue;
             int hash = Animator.StringToHash(name);
+            if (hash == walkHash && !walkReady)
+            {
+                Debug.LogWarning($"[{nameof(CharacterIdleController)}] Walk(Trigger) / Walking(Bool) 파라미터가 Animator 에 없어 Walk 를 제외합니다.", this);
+                continue;
+            }
             if (HasParam(hash, AnimatorControllerParameterType.Trigger)) actionHashes.Add(hash);
             else Debug.LogWarning($"[{nameof(CharacterIdleController)}] '{name}' Trigger 가 Animator 에 없어 제외합니다.", this);
         }
+    }
+
+    private void BuildWalkParams()
+    {
+        walkHash = Animator.StringToHash(walkTrigger);
+        walkingHash = Animator.StringToHash(walkingBool);
+        walkReady =
+            HasParam(walkHash, AnimatorControllerParameterType.Trigger) &&
+            HasParam(walkingHash, AnimatorControllerParameterType.Bool);
     }
 
     private void BuildGrabParams()
@@ -170,6 +222,8 @@ public class CharacterIdleController : MonoBehaviour,
         if (grabReady && !inTransition && !info.IsTag(dangleTag))
             animator.ResetTrigger(dizzyHash);
 
+        if (walkReady) UpdateWalk(info, inTransition);
+
         // 잡고 있는 동안, 혹은 전환 중에는 Idle 판정을 하지 않는다
         if (grabbed || inTransition) return;
 
@@ -206,7 +260,123 @@ public class CharacterIdleController : MonoBehaviour,
         int pick = actionHashes[Random.Range(0, actionHashes.Count)];
 
         foreach (int h in actionHashes) animator.ResetTrigger(h);
+        if (walkReady && pick == walkHash) animator.SetBool(walkingHash, true);   // Walk → Idle 조건이 Walking=false 라서 미리 true
         animator.SetTrigger(pick);
+    }
+
+    // ───────────────────────── Walk ─────────────────────────
+
+    private void UpdateWalk(AnimatorStateInfo info, bool inTransition)
+    {
+        if (inTransition) return;
+
+        bool inWalk = info.IsTag(walkTag);
+
+        if (!walkActive)
+        {
+            if (inWalk && !grabbed) BeginWalk(info);
+            return;
+        }
+
+        // 잡혔거나 다른 이유로 Walk 상태를 벗어남 → 중단
+        if (!inWalk || grabbed)
+        {
+            EndWalk();
+            return;
+        }
+
+        float progress = (info.normalizedTime - walkStartNt) / walkLoops;
+        bool done = progress >= 1f;
+        progress = Mathf.Clamp01(progress);
+
+        Vector2 pos = walkStartPos + walkDir * (walkDist * progress);
+        rect.localPosition = new Vector3(pos.x, pos.y, rect.localPosition.z);
+
+        if (done) EndWalk();
+    }
+
+    private void BeginWalk(AnimatorStateInfo info)
+    {
+        float loopLen = Mathf.Max(0.05f, info.length);        // Walk 한 바퀴 길이(초)
+        float stepDist = Mathf.Max(1f, walkSpeed * loopLen);  // 한 바퀴당 이동 거리
+
+        // 갈 수 있는 방향을 몇 번 시도해서 고른다 (영역 밖으로 나가지 않게)
+        Vector2 dir = Vector2.right;
+        float maxTravel = 0f;
+        bool found = false;
+        for (int i = 0; i < 12 && !found; i++)
+        {
+            float ang = Random.Range(0f, 360f) * Mathf.Deg2Rad;
+            dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+            ApplyFacing(dir.x);          // 반전하면 영역 계산이 달라질 수 있어서 먼저 적용
+            maxTravel = MaxTravel(dir);
+            found = maxTravel >= stepDist;
+        }
+        if (!found)
+        {
+            // 전부 막혔으면(구석 등) 영역 중앙 쪽으로
+            Vector2 toCenter = -(Vector2)rect.localPosition;
+            dir = toCenter.sqrMagnitude > 1f ? toCenter.normalized : Vector2.up;
+            ApplyFacing(dir.x);
+            maxTravel = MaxTravel(dir);
+        }
+
+        float want = Random.Range(walkDistanceRange.x, walkDistanceRange.y);
+        float dist = Mathf.Min(want, maxTravel);
+        int loops = Mathf.Max(1, Mathf.RoundToInt(dist / stepDist));
+        // 반올림으로 영역을 넘으면 한 바퀴 줄인다
+        if (loops * stepDist > maxTravel && loops > 1) loops--;
+
+        walkDir = dir;
+        walkLoops = loops;
+        walkDist = Mathf.Min(loops * stepDist, maxTravel);
+        walkStartPos = rect.localPosition;
+        walkStartNt = info.normalizedTime;
+        walkActive = true;
+    }
+
+    private void EndWalk()
+    {
+        walkActive = false;
+        animator.SetBool(walkingHash, false);
+        if (!keepFlipAfterWalk) RestoreFacing();
+    }
+
+    // 이동 방향의 x 성분에 따라 좌우 반전 (거의 수직 이동이면 현재 방향 유지)
+    private void ApplyFacing(float dirX)
+    {
+        if (!flipWhenWalkingLeft) return;
+        if (Mathf.Abs(dirX) < 0.2f) return;
+
+        float sign = dirX < 0f ? -1f : 1f;
+        rect.localScale = new Vector3(baseScale.x * sign, baseScale.y, baseScale.z);
+    }
+
+    private void RestoreFacing()
+    {
+        if (rect != null) rect.localScale = baseScale;
+    }
+
+    // 지금 위치에서 dir 방향으로 영역 안에서 갈 수 있는 최대 거리
+    private float MaxTravel(Vector2 dir)
+    {
+        if (!clampToParent || parentRect == null) return float.MaxValue;
+
+        Rect area = parentRect.rect;
+        Bounds b = RectTransformUtility.CalculateRelativeRectTransformBounds(parentRect, rect);
+
+        float dxMin = (area.xMin + areaInset.x) - b.min.x;   // 음수 : 왼쪽으로 갈 수 있는 거리
+        float dxMax = (area.xMax - areaInset.z) - b.max.x;   // 양수 : 오른쪽으로 갈 수 있는 거리
+        float dyMin = (area.yMin + areaInset.y) - b.min.y;
+        float dyMax = (area.yMax - areaInset.w) - b.max.y;
+
+        float t = float.MaxValue;
+        if (dir.x > 1e-4f) t = Mathf.Min(t, dxMax / dir.x);
+        else if (dir.x < -1e-4f) t = Mathf.Min(t, dxMin / dir.x);
+        if (dir.y > 1e-4f) t = Mathf.Min(t, dyMax / dir.y);
+        else if (dir.y < -1e-4f) t = Mathf.Min(t, dyMin / dir.y);
+
+        return Mathf.Max(0f, t);
     }
 
     // ───────────────────────── 집어들기 ─────────────────────────
@@ -223,6 +393,14 @@ public class CharacterIdleController : MonoBehaviour,
             grabOffset = (Vector2)rect.localPosition - local;
         else
             grabOffset = Vector2.zero;
+
+        // 걷던 중이면 중단
+        if (walkReady)
+        {
+            walkActive = false;
+            animator.SetBool(walkingHash, false);
+        }
+        if (!keepFlipAfterWalk) RestoreFacing();   // 방향 유지 옵션이 켜져 있으면 잡아도 그대로
 
         // 대기 중이던 랜덤 액션 / 이전 Dizzy 를 모두 취소
         foreach (int h in actionHashes) animator.ResetTrigger(h);

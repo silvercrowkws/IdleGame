@@ -234,12 +234,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   idleTag: Idle
+  dangleTag: Dangle
   layer: 0
   idleRepeatChance: 0.6
   actionTriggers:
   - EyeBlink
   - LookAround
   - Stomp
+  - Walk
+  grabTrigger: Grab
+  grabbedBool: Grabbed
+  dizzyTrigger: Dizzy
+  walkTag: Walk
+  walkTrigger: Walk
+  walkingBool: Walking
+  walkSpeed: 120
+  walkDistanceRange: {x: 100, y: 300}
+  spinAngleThreshold: 1260
+  spinWindow: 1.5
+  minSampleDistance: 25
+  returnHomeOnRelease: 0
+  returnSmoothTime: 0.15
+  clampToParent: 1
+  areaInset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &241226497
 GameObject:
   m_ObjectHideFlags: 0
@@ -613,12 +630,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   idleTag: Idle
+  dangleTag: Dangle
   layer: 0
   idleRepeatChance: 0.6
   actionTriggers:
   - EyeBlink
   - LookAround
   - Stomp
+  - Walk
+  grabTrigger: Grab
+  grabbedBool: Grabbed
+  dizzyTrigger: Dizzy
+  walkTag: Walk
+  walkTrigger: Walk
+  walkingBool: Walking
+  walkSpeed: 120
+  walkDistanceRange: {x: 100, y: 300}
+  spinAngleThreshold: 1260
+  spinWindow: 1.5
+  minSampleDistance: 25
+  returnHomeOnRelease: 0
+  returnSmoothTime: 0.15
+  clampToParent: 1
+  areaInset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!1 &568579171
 GameObject:
   m_ObjectHideFlags: 0

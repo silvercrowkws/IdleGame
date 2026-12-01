@@ -85,7 +85,7 @@ public class TypesetScreen : MonoBehaviour
     {
         if (inventory != null) inventory.OnChanged -= OnCountChanged;
     }
-    
+
     // 조판 버튼이 부르는 함수
     public void Enter()
     {
@@ -191,6 +191,9 @@ public class TypesetScreen : MonoBehaviour
         foreach (string g in typed) inventory.TryUse(g);
         inventory.AddWord(r.text);
 
+        // 일일 퀘스트: 새 단어 (시작 글자 / 글자 수 / 전문 분야 / 개수)
+        DailyQuestManager.Instance.ReportWord(r.text, CollectFields(meanings));
+
         // 잉크
         long gained = r.text.Length * inkPerWordChar;
         inventory.AddInk(gained);
@@ -212,7 +215,8 @@ public class TypesetScreen : MonoBehaviour
             int lengthBonus = Mathf.Max(0, r.text.Length - 2) * lengthBonusPerChar;
             bonus = comboBonus + lengthBonus;
             inventory.SetChain(r.text, combo);
-            chainNote = $"\n끝말잇기 성공!  콤보 {combo}  (기본 {basePoints} + 콤보 {comboBonus} + 길이 {lengthBonus})"; 
+            DailyQuestManager.Instance.ReportMax(QuestType.ComboChain, combo);   // 일일 퀘스트: 끝말잇기 연속
+            chainNote = $"\n끝말잇기 성공!  콤보 {combo}  (기본 {basePoints} + 콤보 {comboBonus} + 길이 {lengthBonus})";
         }
         else if (chainable)
         {
@@ -230,6 +234,15 @@ public class TypesetScreen : MonoBehaviour
 
         WordCollection.Instance.Add(r.text);
         OnWordFound?.Invoke(r.text, meanings);
+    }
+
+    // 단어의 모든 뜻에서 전문 분야를 모음 (일일 퀘스트용)
+    private static List<string> CollectFields(List<WordInfo> list)
+    {
+        var fields = new List<string>(list.Count);
+        foreach (var m in list)
+            if (!string.IsNullOrEmpty(m.field)) fields.Add(m.field);
+        return fields;
     }
 
     // ---------- 화면 ----------

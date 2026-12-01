@@ -9705,6 +9705,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 964679951}
   m_CullTransparentMesh: 1
+--- !u!1 &974626549
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 974626550}
+  - component: {fileID: 974626551}
+  m_Layer: 0
+  m_Name: GameManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &974626550
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974626549}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2128090805}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &974626551
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 974626549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41e48281e87534946ab8329d01302290, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetFrameRate: 60
+  keepScreenOn: 0
 --- !u!1 &977144693
 GameObject:
   m_ObjectHideFlags: 0
@@ -16231,9 +16277,17 @@ MonoBehaviour:
   - EyeBlink
   - LookAround
   - Stomp
+  - Walk
   grabTrigger: Grab
   grabbedBool: Grabbed
   dizzyTrigger: Dizzy
+  walkTag: Walk
+  walkTrigger: Walk
+  walkingBool: Walking
+  walkSpeed: 60
+  walkDistanceRange: {x: 100, y: 300}
+  flipWhenWalkingLeft: 1
+  keepFlipAfterWalk: 1
   spinAngleThreshold: 1260
   spinWindow: 1.5
   minSampleDistance: 25
@@ -18931,9 +18985,17 @@ MonoBehaviour:
   - EyeBlink
   - LookAround
   - Stomp
+  - Walk
   grabTrigger: Grab
   grabbedBool: Grabbed
   dizzyTrigger: Dizzy
+  walkTag: Walk
+  walkTrigger: Walk
+  walkingBool: Walking
+  walkSpeed: 60
+  walkDistanceRange: {x: 100, y: 300}
+  flipWhenWalkingLeft: 1
+  keepFlipAfterWalk: 1
   spinAngleThreshold: 1260
   spinWindow: 1.5
   minSampleDistance: 25
@@ -21037,6 +21099,7 @@ Transform:
   - {fileID: 1110341318}
   - {fileID: 129017110}
   - {fileID: 725466105}
+  - {fileID: 974626550}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2131261186
