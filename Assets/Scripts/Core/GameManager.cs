@@ -5,7 +5,7 @@ using UnityEngine;
 public class GameManager : Singleton<GameManager>
 {
     [Header("프레임")]
-    [SerializeField] private int targetFrameRate = 60;
+    [SerializeField] private int targetFrameRate = 60; 
 
     [Header("화면")]
     [Tooltip("모바일에서 방치 중에도 화면이 꺼지지 않게 한다")]
