@@ -11,7 +11,7 @@ public class GameManager : Singleton<GameManager>
     [Tooltip("모바일에서 방치 중에도 화면이 꺼지지 않게 한다")]
     [SerializeField] private bool keepScreenOn = false;
 
-    private void Awake()
+    private void Start()
     {
         ApplyFrameRate();
         ApplyScreen();

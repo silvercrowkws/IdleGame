@@ -22,6 +22,12 @@ public class QuestPopup : MonoBehaviour
     [SerializeField] private Button closeButton;
     [SerializeField] private Button dimCloseButton;      // 선택: 배경을 눌러 닫기
 
+    [Header("올클리어 보상 (하단 버튼)")]
+    [SerializeField] private Button bonusButton;
+    [SerializeField] private TMP_Text bonusLabel;
+    [SerializeField] private CanvasGroup bonusGroup;     // 버튼에 붙인 Canvas Group (반투명 표현용)
+    [SerializeField, Range(0f, 1f)] private float inactiveAlpha = 0.4f;
+
     private readonly List<QuestRowUI> rows = new List<QuestRowUI>();
     private float nextTimerUpdate;
     private bool subscribed;
@@ -32,6 +38,7 @@ public class QuestPopup : MonoBehaviour
     {
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (dimCloseButton != null) dimCloseButton.onClick.AddListener(Close);
+        if (bonusButton != null) bonusButton.onClick.AddListener(OnBonusClicked);
     }
 
     public void Open()
@@ -50,13 +57,26 @@ public class QuestPopup : MonoBehaviour
 
     private void OnDisable() => Subscribe(false);
 
+    private DailyQuestManager subscribedMgr;
+
     private void Subscribe(bool on)
     {
-        var mgr = DailyQuestManager.Instance;
-        if (mgr == null) return;
-
-        if (on && !subscribed) { mgr.OnQuestsChanged += Refresh; subscribed = true; }
-        else if (!on && subscribed) { mgr.OnQuestsChanged -= Refresh; subscribed = false; }
+        if (on)
+        {
+            if (subscribed) return;
+            subscribedMgr = DailyQuestManager.Instance;
+            if (subscribedMgr == null) return;
+            subscribedMgr.OnQuestsChanged += Refresh;
+            subscribed = true;
+        }
+        else
+        {
+            // 종료 중에 Instance 를 다시 부르면 경고가 나므로, 구독할 때 저장해 둔 참조를 쓴다
+            if (!subscribed) return;
+            if (subscribedMgr != null) subscribedMgr.OnQuestsChanged -= Refresh;
+            subscribedMgr = null;
+            subscribed = false;
+        }
     }
 
     private void Update()
@@ -87,6 +107,33 @@ public class QuestPopup : MonoBehaviour
 
             int index = i;   // 클로저용 복사
             rows[i].Setup(quests[i], mgr.InkReward, () => mgr.Claim(index));
+        }
+
+        RefreshBonus(mgr);
+    }
+
+    private void OnBonusClicked()
+    {
+        var mgr = DailyQuestManager.Instance;
+        if (mgr != null) mgr.ClaimBonus();   // 성공하면 OnQuestsChanged 로 Refresh 가 다시 불린다
+    }
+
+    // 하단 올클리어 버튼: 전부 완료 전엔 반투명 + 클릭 불가, 완료하면 활성화, 받으면 "수령 완료"
+    private void RefreshBonus(DailyQuestManager mgr)
+    {
+        if (bonusButton == null) return;
+
+        bool claimed = mgr.BonusClaimed;
+        bool canClaim = mgr.AllCompleted && !claimed;
+
+        bonusButton.interactable = canClaim;
+        if (bonusGroup != null) bonusGroup.alpha = canClaim ? 1f : inactiveAlpha;
+
+        if (bonusLabel != null)
+        {
+            if (claimed) bonusLabel.text = "전부 완료 보상 수령 완료";
+            else if (canClaim) bonusLabel.text = $"포인트 +{mgr.AllClearPoints} 받기";
+            else bonusLabel.text = $"전부 완료 보상  포인트 +{mgr.AllClearPoints}";
         }
     }
 

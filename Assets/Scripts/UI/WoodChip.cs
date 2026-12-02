@@ -9,6 +9,7 @@ public class WoodChip : RecycleObject
 
     public System.Action<WoodChip> onGone;   // 날아가서 사라질 때 알림
     private bool blown;
+    public bool WasBlown => blown;   // 바람에 맞은 적이 있는 조각인지 (일일 퀘스트용)
     private float outsideTime;      // 판 밖에 머문 시간
     private RectTransform parentRt; // 부모(ChipPool, Board와 같은 크기)
     private float windResist;                // 조각마다 바람에 버티는 정도가 다름

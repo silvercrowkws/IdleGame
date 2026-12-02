@@ -215,12 +215,13 @@ public class TypesetScreen : MonoBehaviour
             int lengthBonus = Mathf.Max(0, r.text.Length - 2) * lengthBonusPerChar;
             bonus = comboBonus + lengthBonus;
             inventory.SetChain(r.text, combo);
-            DailyQuestManager.Instance.ReportMax(QuestType.ComboChain, combo);   // 일일 퀘스트: 끝말잇기 연속
+            DailyQuestManager.Instance.Report(QuestType.ComboChain);   // 일일 퀘스트: 끝말잇기 연속
             chainNote = $"\n끝말잇기 성공!  콤보 {combo}  (기본 {basePoints} + 콤보 {comboBonus} + 길이 {lengthBonus})";
         }
         else if (chainable)
         {
             inventory.SetChain(r.text, 0);   // 이어지지 않으면 콤보가 끊기고 이 단어가 새 출발점
+            DailyQuestManager.Instance.BreakChain();   // 일일 퀘스트: 연속 횟수 초기화
             if (oldCombo > 0) chainNote = $"\n끝말잇기가 끊겼어요. (콤보 {oldCombo} → 0)";
         }
 

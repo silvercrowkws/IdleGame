@@ -19,12 +19,12 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     private float stampCarry;   // 마지막 도장 이후 움직인 거리
     [SerializeField, Range(0f, 1f)] private float roughness = 0.6f;
 
-    [Header("나무 조각")]    
+    [Header("나무 조각")]
     [SerializeField] private int maxChips = 150;
     [SerializeField] private float chipsPerPixel = 0.15f;
 
     [Header("글자 가이드 / 판정")]
-    [SerializeField] private GlyphGuide glyphGuide;    
+    [SerializeField] private GlyphGuide glyphGuide;
     [SerializeField, Range(0.3f, 1f)] private float requiredCoverage = 0.8f;   // 이만큼 이상 파야 성공
     [SerializeField, Range(0.05f, 1f)] private float maxOvershoot = 0.3f;      // 벗어남이 이 값 미만이어야 성공
 
@@ -330,6 +330,7 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
             resultText.text = $"'{glyph}' 완성!   등급 {grade}   (정확도 {Accuracy * 100f:F0}%)";
             OnCarved?.Invoke(glyph, Accuracy, grade);   // 나중에 인벤토리가 이 신호를 받음
             JamoInventory.Instance.Add(glyph);          // 신호를 받아서 자모 인벤토리에 추가
+            DailyQuestManager.Instance.ReportCarve(grade);   // 일일 퀘스트: 조각 성공 / A 등급 이상
         }
         else
         {
@@ -412,6 +413,7 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
         result.SetPixels32(clearPixels);
         result.Apply();
 
+        FlushBlown();   // 닫기/초기화 전에 모인 퀘스트 집계를 보고
         ClearChips();   // 나무 조각을 풀로 돌려보냄
     }
 
@@ -452,10 +454,28 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     private void OnChipGone(WoodChip c)
     {
         chips.Remove(c);
+        if (c.WasBlown) pendingBlown++;   // 불어서 날린 조각만 일일 퀘스트에 집계
+    }
+
+    // 일일 퀘스트: 날아간 조각 수를 모아서 일정 간격으로 한 번에 보고 (매번 저장하지 않도록)
+    private int pendingBlown;
+    private float nextBlowFlush;
+
+    private void FlushBlown()
+    {
+        if (pendingBlown <= 0) return;
+        DailyQuestManager.Instance.Report(QuestType.BlowChips, pendingBlown);
+        pendingBlown = 0;
     }
 
     private void Update()
     {
+        if (pendingBlown > 0 && Time.unscaledTime >= nextBlowFlush)
+        {
+            nextBlowFlush = Time.unscaledTime + 0.5f;
+            FlushBlown();
+        }
+
         if (!IsOpen || breath == null || chips.Count == 0) return;
 
         float power = breath.Power;

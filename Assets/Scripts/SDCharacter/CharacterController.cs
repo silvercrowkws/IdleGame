@@ -555,6 +555,7 @@ public class CharacterIdleController : MonoBehaviour,
         if (spinSum >= spinAngleThreshold)
         {
             animator.SetTrigger(dizzyHash);
+            DailyQuestManager.Instance.Report(QuestType.MakeDizzy);   // 일일 퀘스트: 캐릭터 어지럽게 만들기
             ResetSpin(pos);
         }
     }

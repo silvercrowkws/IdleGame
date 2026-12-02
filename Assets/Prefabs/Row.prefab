@@ -107,11 +107,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 3473475584117839421}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 0.5}
-  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0.15}
+  m_AnchorMax: {x: 1, y: 0.15}
   m_AnchoredPosition: {x: -20, y: 0}
-  m_SizeDelta: {x: 190, y: 80}
-  m_Pivot: {x: 1, y: 0.5}
+  m_SizeDelta: {x: 190, y: 64}
+  m_Pivot: {x: 1, y: 0}
 --- !u!222 &7603991298973492172
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -243,11 +243,11 @@ RectTransform:
   - {fileID: 4466261991404276310}
   m_Father: {fileID: 3473475584117839421}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 0.5}
-  m_AnchorMax: {x: 1, y: 0.5}
+  m_AnchorMin: {x: 1, y: 0.15}
+  m_AnchorMax: {x: 1, y: 0.15}
   m_AnchoredPosition: {x: -20, y: 0}
-  m_SizeDelta: {x: 190, y: 80}
-  m_Pivot: {x: 1, y: 0.5}
+  m_SizeDelta: {x: 190, y: 64}
+  m_Pivot: {x: 1, y: 0}
 --- !u!222 &2861990997262901674
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -497,9 +497,9 @@ RectTransform:
   m_Father: {fileID: 3473475584117839421}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
-  m_AnchorMax: {x: 0.64, y: 1}
-  m_AnchoredPosition: {x: 10, y: -4}
-  m_SizeDelta: {x: -20, y: -8}
+  m_AnchorMax: {x: 1, y: 0.95}
+  m_AnchoredPosition: {x: -105, y: 0}
+  m_SizeDelta: {x: -250, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1526871645613030831
 CanvasRenderer:
@@ -632,10 +632,10 @@ RectTransform:
   - {fileID: 6706859905410494968}
   m_Father: {fileID: 3473475584117839421}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0.64, y: 0}
-  m_AnchoredPosition: {x: 10, y: 18}
-  m_SizeDelta: {x: -20, y: 26}
+  m_AnchorMin: {x: 0, y: 0.15}
+  m_AnchorMax: {x: 1, y: 0.42}
+  m_AnchoredPosition: {x: -105, y: 0}
+  m_SizeDelta: {x: -250, y: 0}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &4266807863027689546
 CanvasRenderer:
@@ -770,11 +770,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_IgnoreLayout: 0
   m_MinWidth: -1
-  m_MinHeight: 120
+  m_MinHeight: 100
   m_PreferredWidth: -1
-  m_PreferredHeight: 120
+  m_PreferredHeight: 100
   m_FlexibleWidth: -1
-  m_FlexibleHeight: -1
+  m_FlexibleHeight: 1
   m_LayoutPriority: 1
 --- !u!114 &5072082649170818174
 MonoBehaviour:

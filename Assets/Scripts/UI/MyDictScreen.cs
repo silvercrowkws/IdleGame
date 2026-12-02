@@ -438,6 +438,7 @@ public class MyDictScreen : MonoBehaviour
             definition = Meaning
         });
         inventory.Save();
+        DailyQuestManager.Instance.Report(QuestType.RegisterCustomWord);   // 일일 퀘스트: 나만의 단어 등록
 
         focusWord = r.text;
         typed.Clear();
