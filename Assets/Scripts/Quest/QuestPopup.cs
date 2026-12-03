@@ -13,6 +13,7 @@ using UnityEngine.UI;
 ///       ├ CloseButton (Button)
 ///       └ ListRoot (Vertical Layout Group) ← QuestRowUI 프리팹이 여기에 생성됨
 /// </summary>
+[RequireComponent(typeof(AudioSource))]
 public class QuestPopup : MonoBehaviour
 {
     [SerializeField] private GameObject root;            // 켜고 끌 오브젝트 (보통 이 오브젝트의 Panel/Dim 묶음)
@@ -28,6 +29,12 @@ public class QuestPopup : MonoBehaviour
     [SerializeField] private CanvasGroup bonusGroup;     // 버튼에 붙인 Canvas Group (반투명 표현용)
     [SerializeField, Range(0f, 1f)] private float inactiveAlpha = 0.4f;
 
+    [Header("효과음")]
+    [SerializeField] private AudioClip claimClip;        // 퀘스트 보상 수령 (띠링~)
+    [SerializeField] private AudioClip bonusClip;        // 올클리어 보상 수령
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.8f;
+    private AudioSource sfx;
+
     private readonly List<QuestRowUI> rows = new List<QuestRowUI>();
     private float nextTimerUpdate;
     private bool subscribed;
@@ -36,6 +43,10 @@ public class QuestPopup : MonoBehaviour
 
     private void Awake()
     {
+        sfx = GetComponent<AudioSource>();
+        sfx.playOnAwake = false;
+        sfx.loop = false;
+
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (dimCloseButton != null) dimCloseButton.onClick.AddListener(Close);
         if (bonusButton != null) bonusButton.onClick.AddListener(OnBonusClicked);
@@ -106,7 +117,7 @@ public class QuestPopup : MonoBehaviour
             if (!used) continue;
 
             int index = i;   // 클로저용 복사
-            rows[i].Setup(quests[i], mgr.InkReward, () => mgr.Claim(index));
+            rows[i].Setup(quests[i], mgr.InkReward, () => { if (mgr.Claim(index)) PlaySfx(claimClip); });
         }
 
         RefreshBonus(mgr);
@@ -115,7 +126,13 @@ public class QuestPopup : MonoBehaviour
     private void OnBonusClicked()
     {
         var mgr = DailyQuestManager.Instance;
-        if (mgr != null) mgr.ClaimBonus();   // 성공하면 OnQuestsChanged 로 Refresh 가 다시 불린다
+        if (mgr != null && mgr.ClaimBonus())   // 성공하면 OnQuestsChanged 로 Refresh 가 다시 불린다
+            PlaySfx(bonusClip);
+    }
+
+    private void PlaySfx(AudioClip clip)
+    {
+        if (clip != null && sfx != null) sfx.PlayOneShot(clip, sfxVolume);
     }
 
     // 하단 올클리어 버튼: 전부 완료 전엔 반투명 + 클릭 불가, 완료하면 활성화, 받으면 "수령 완료"
@@ -132,7 +149,7 @@ public class QuestPopup : MonoBehaviour
         if (bonusLabel != null)
         {
             if (claimed) bonusLabel.text = "전부 완료 보상 수령 완료";
-            else if (canClaim) bonusLabel.text = $"포인트 +{mgr.AllClearPoints} 받기";
+            else if (canClaim) bonusLabel.text = $"전부 완료! 포인트 +{mgr.AllClearPoints} 받기";
             else bonusLabel.text = $"전부 완료 보상  포인트 +{mgr.AllClearPoints}";
         }
     }
