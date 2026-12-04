@@ -41,7 +41,16 @@ public class IdleClock : Singleton<IdleClock>
     public ClockState State { get; private set; } = ClockState.Syncing;
     public IdleReport LastReport { get; private set; }
 
-    public float SecondsPerJamo => Mathf.Max(1f, secondsPerJamo);
+    /// <summary> 상점 업그레이드를 적용하기 전의 기본 시간 </summary>
+    public float BaseSecondsPerJamo => Mathf.Max(1f, secondsPerJamo);
+
+    /// <summary> 상점 업그레이드를 적용하기 전의 기본 최대 오프라인 시간 </summary>
+    public float BaseMaxOfflineSeconds => maxOfflineSeconds;
+
+    /// <summary> 상점 업그레이드를 적용한 최대 오프라인 시간 </summary>
+    public float MaxOfflineSeconds => maxOfflineSeconds + ShopManager.Instance.OfflineBonusSeconds;
+
+    public float SecondsPerJamo => Mathf.Max(1f, secondsPerJamo * ShopManager.Instance.IdleTimeMultiplier);
 
     /// <summary>
     /// 다음 자모까지 남은 시간(초)
@@ -122,7 +131,7 @@ public class IdleClock : Singleton<IdleClock>
     {
         syncing = true;
         SetState(ClockState.Syncing);
-        
+
         DateTime? net = null;
         for (int i = 0; i < 2 && !net.HasValue; i++)
         {
@@ -148,12 +157,13 @@ public class IdleClock : Singleton<IdleClock>
         }
 
         // 꺼져 있던 시간 정산 (최대 시간 제한)
-        double counted = Math.Min(gap, maxOfflineSeconds);
+        double maxOffline = MaxOfflineSeconds;
+        double counted = Math.Min(gap, maxOffline);
         var report = new IdleReport
         {
             awaySeconds = gap,
             countedSeconds = counted,
-            capped = gap > maxOfflineSeconds,
+            capped = gap > maxOffline,
             produced = AddProgress(counted)
         };
 
