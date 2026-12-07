@@ -522,4 +522,12 @@ public class DailyQuestManager : Singleton<DailyQuestManager>
         }
         catch (Exception e) { Debug.LogWarning($"[Quest] 불러오기 실패: {e.Message}"); }
     }
+
+    public void ResetAll()
+    {
+        try { if (File.Exists(SavePath)) File.Delete(SavePath); } catch { }
+        Generate(TodayKey());   // 오늘 퀘스트를 처음 상태로 새로 만듦 (진행도·수령·올클리어 보상 초기화)
+        Changed();
+        Debug.Log("퀘스트를 초기화했습니다.");
+    }
 }

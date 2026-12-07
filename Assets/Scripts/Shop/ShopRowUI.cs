@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -24,6 +25,57 @@ public class ShopRowUI : MonoBehaviour
     [SerializeField] private TMP_Text priceLabel;
     [SerializeField] private GameObject maxMark;
 
+    [Header("구매 연출")]
+    [SerializeField] private Color flashColor = new Color(0.88f, 0.69f, 0.25f, 0.8f);
+    [SerializeField] private float feedbackTime = 0.4f;
+
+    private Image bg;
+    private Color baseColor;
+    private Coroutine feedback;
+
+    private void Awake()
+    {
+        bg = GetComponent<Image>();
+        if (bg != null) baseColor = bg.color;
+    }
+
+    /// <summary> 구매했을 때: 줄이 금색으로 번쩍하고 Lv·버튼이 톡 커졌다 돌아온다 </summary>
+    public void PlayBuyFeedback()
+    {
+        if (!isActiveAndEnabled) return;
+        if (feedback != null) StopCoroutine(feedback);
+        feedback = StartCoroutine(FeedbackRoutine());
+    }
+
+    private IEnumerator FeedbackRoutine()
+    {
+        for (float e = 0f; e < feedbackTime; e += Time.unscaledDeltaTime)
+        {
+            float p = e / feedbackTime;
+            float pop = Mathf.Sin(p * Mathf.PI);
+
+            if (bg != null) bg.color = Color.Lerp(flashColor, baseColor, p);
+            if (levelText != null) levelText.transform.localScale = Vector3.one * (1f + 0.4f * pop);
+            if (effectText != null) effectText.transform.localScale = Vector3.one * (1f + 0.08f * pop);
+            yield return null;
+        }
+        ResetVisual();
+        feedback = null;
+    }
+
+    private void ResetVisual()
+    {
+        if (bg != null) bg.color = baseColor;
+        if (levelText != null) levelText.transform.localScale = Vector3.one;
+        if (effectText != null) effectText.transform.localScale = Vector3.one;
+    }
+
+    private void OnDisable()
+    {
+        feedback = null;
+        ResetVisual();
+    }
+
     public void Setup(ShopItemDef d, ShopManager shop, Action onBuy)
     {
         bool isMax = shop.IsMax(d);
@@ -33,7 +85,7 @@ public class ShopRowUI : MonoBehaviour
         effectText.text = shop.EffectText(d);
 
         if (levelText != null)
-            levelText.text = d.kind == ShopItemKind.InkPack ? "" :
+            levelText.text = ShopManager.IsConsumable(d) ? "" :
                 (d.maxLevel > 0 ? $"Lv.{shop.Level(d)}/{d.maxLevel}" : $"Lv.{shop.Level(d)}");
 
         buyButton.gameObject.SetActive(!isMax);

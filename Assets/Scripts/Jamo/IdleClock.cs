@@ -73,7 +73,11 @@ public class IdleClock : Singleton<IdleClock>
     private float saveTimer;
 
     [SerializeField] private int inkPerJamo = 1;   // 방치로 자모 1개를 만들 때 얻는 잉크
-    public int InkPerJamo => inkPerJamo;
+    public int BaseInkPerJamo => inkPerJamo;                                          // 상점 효과 전
+    public int InkPerJamo => inkPerJamo + ShopManager.Instance.InkBonus;             // 상점 효과 적용
+
+    /// <summary> 마지막으로 자모를 만들며 얻은 잉크 (알림 표시용) </summary>
+    public int LastInkGained { get; private set; }
 
     private void Start()
     {
@@ -115,15 +119,27 @@ public class IdleClock : Singleton<IdleClock>
         meta.totalSeconds += seconds;
 
         var produced = new List<string>();
+        int ink = 0;
         float period = SecondsPerJamo;
+        float twin = ShopManager.Instance.TwinChance;
+        int inkEach = InkPerJamo;
         while (meta.progress >= period)
         {
             meta.progress -= period;
             string g = JamoTable.RandomGlyph();
             JamoInventory.Instance.Add(g);
             produced.Add(g);
-            JamoInventory.Instance.AddInk(inkPerJamo);
+            JamoInventory.Instance.AddInk(inkEach);
+            ink += inkEach;
+
+            // 쌍둥이 활자: 확률로 같은 자모를 하나 더 (잉크는 원래 1개분만)
+            if (twin > 0f && UnityEngine.Random.value < twin)
+            {
+                JamoInventory.Instance.Add(g);
+                produced.Add(g);
+            }
         }
+        LastInkGained = ink;
         return produced;
     }
 
@@ -167,7 +183,7 @@ public class IdleClock : Singleton<IdleClock>
             produced = AddProgress(counted)
         };
 
-        report.ink = report.produced.Count * inkPerJamo;
+        report.ink = LastInkGained;
 
         lastTick = net.Value;
         meta.lastUtcTicks = net.Value.Ticks;

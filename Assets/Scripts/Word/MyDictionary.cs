@@ -173,4 +173,14 @@ public class MyDictionary : Singleton<MyDictionary>
         foreach (string n in names)
             Add(new MyWord { word = n, type = "나만의 말", field = "없음", definition = "테스트로 등록한 말." });
     }
+
+    public void ResetAll()
+    {
+        EnsureLoaded();
+        data.words.Clear();
+        map.Clear();
+        Save();
+        OnChanged?.Invoke();
+        Debug.Log("나만의 사전을 초기화했습니다.");
+    }
 }

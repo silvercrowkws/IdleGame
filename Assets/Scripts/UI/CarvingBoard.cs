@@ -39,6 +39,8 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     private bool finished;
     [SerializeField] private TMP_Text resultText;
 
+    [SerializeField] private CarveSuccessFx successFx;   // 성공 연출 (선택)
+
     private Texture2D result;
     private Color32[] surface, groove, clearPixels;
     private float[] depth;
@@ -327,24 +329,33 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
 
         if (success)
         {
-            resultText.text = $"'{glyph}' 완성!   등급 {grade}   (정확도 {Accuracy * 100f:F0}%)";
-            OnCarved?.Invoke(glyph, Accuracy, grade);   // 나중에 인벤토리가 이 신호를 받음
-            JamoInventory.Instance.Add(glyph);          // 신호를 받아서 자모 인벤토리에 추가
-            DailyQuestManager.Instance.ReportCarve(grade);   // 일일 퀘스트: 조각 성공 / A 등급 이상
+            OnCarved?.Invoke(glyph, Accuracy, grade);
+            JamoInventory.Instance.Add(glyph);
+            DailyQuestManager.Instance.ReportCarve(grade);
+            if (successFx != null) successFx.Play(grade, resultText);   // (이미 넣었다면 그대로)
+
+            // 등급 보상: 포인트 + 확률로 같은 자모 +1
+            var reward = ShopManager.Instance.ApplyCarveReward(glyph, grade);
+            string bonus = "";
+            if (reward.points > 0) bonus += $"   +{reward.points} P";
+            if (reward.extraGlyph) bonus += "   보너스 자모 +1!";
+
+            resultText.text = $"'{glyph}' 완성!   등급 {grade}   (정확도 {Accuracy * 100f:F0}%){bonus}";
         }
         else
         {
             resultText.text = $"'{glyph}' 실패...   (판 곳 {Coverage * 100f:F0}% / 벗어남 {Overshoot * 100f:F0}%)";
         }
 
-        StartCoroutine(NextGlyph(success));
+        StartCoroutine(NextGlyph(success, grade));
     }
 
-    private System.Collections.IEnumerator NextGlyph(bool success)
+    private System.Collections.IEnumerator NextGlyph(bool success, string grade)
     {
-        yield return new WaitForSeconds(1.5f);
-        if (success) Close();                           // 성공: 글자 선택 화면으로 돌아감
-        else Begin(glyphGuide.Show(currentGlyph));      // 실패: 같은 글자를 다시
+        float hold = (success && successFx != null) ? successFx.HoldTime(grade) : 1.5f;
+        yield return new WaitForSeconds(hold);
+        if (success) Close();
+        else Begin(glyphGuide.Show(currentGlyph));
     }
 
     // 글자를 정해서 Board를 열기
@@ -415,6 +426,8 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
 
         FlushBlown();   // 닫기/초기화 전에 모인 퀘스트 집계를 보고
         ClearChips();   // 나무 조각을 풀로 돌려보냄
+
+        if (successFx != null) successFx.Clear();   // 연출 중이던 효과를 끄고 원래 상태로
     }
 
     // 하던 조각을 버리고 조용히 닫기 (글자 선택 화면은 띄우지 않음)

@@ -131,4 +131,14 @@ public class WordCollection : Singleton<WordCollection>
     };
         foreach (string s in samples) Add(s);
     }
+
+    public void ResetAll()
+    {
+        EnsureLoaded();
+        data.words.Clear();
+        map.Clear();
+        Save();
+        OnChanged?.Invoke();
+        Debug.Log("도감을 초기화했습니다.");
+    }
 }

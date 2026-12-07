@@ -56,7 +56,7 @@ public class IdleHud : MonoBehaviour
             msg = $"자모 {glyphs.Count}개 획득!";
         }
 
-        int ink = glyphs.Count * clock.InkPerJamo;
+        int ink = clock.LastInkGained;
         if (ink > 0) msg += $"  <color=#8FD3FF>잉크 +{ink}</color>";
 
         if (toast != null) StopCoroutine(toast);
@@ -73,7 +73,7 @@ public class IdleHud : MonoBehaviour
         // 서서히 사라짐
         for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
         {
-            toastText.alpha = 1f - t / 0.5f; 
+            toastText.alpha = 1f - t / 0.5f;
             yield return null;
         }
         toastText.alpha = 0f;
