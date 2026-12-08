@@ -58,7 +58,7 @@ public class CarveSound : MonoBehaviour
         lastIndex = i;
 
         src.pitch = 1f + Random.Range(-pitchRange, pitchRange);
-        src.PlayOneShot(clips[i], volume);
+        src.PlayOneShot(clips[i], volume * SoundSettings.Sfx);
 
         // 이 소리가 끝나는 시각 (살짝 일찍 다음 소리를 받아서 자연스럽게 이어지게)
         playingUntil = Time.unscaledTime + clips[i].length / src.pitch * overlapRatio;

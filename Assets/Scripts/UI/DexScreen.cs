@@ -344,7 +344,7 @@ public class DexScreen : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         lastSoundIndex = i;
 
         audioSource.pitch = Random.Range(0.92f, 1.08f);   // 매번 조금씩 다르게
-        audioSource.PlayOneShot(flipSounds[i], flipVolume);
+        audioSource.PlayOneShot(flipSounds[i], flipVolume * SoundSettings.Sfx);
     }
 
     // ---------- 드래그 ----------

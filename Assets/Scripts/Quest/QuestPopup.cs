@@ -132,7 +132,7 @@ public class QuestPopup : MonoBehaviour
 
     private void PlaySfx(AudioClip clip)
     {
-        if (clip != null && sfx != null) sfx.PlayOneShot(clip, sfxVolume);
+        if (clip != null && sfx != null) sfx.PlayOneShot(clip, sfxVolume * SoundSettings.Sfx);
     }
 
     // 하단 올클리어 버튼: 전부 완료 전엔 반투명 + 클릭 불가, 완료하면 활성화, 받으면 "수령 완료"

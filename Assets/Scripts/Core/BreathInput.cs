@@ -30,6 +30,7 @@ public class BreathInput : MonoBehaviour
 
     public void StartListening()
     {
+        if (!MicSettings.Enabled) return;   // 설정에서 마이크 끄기를 골랐으면 켜지 않음
         if (listening || startRoutine != null) return;
         startRoutine = StartCoroutine(StartRoutine());
     }
@@ -112,7 +113,8 @@ public class BreathInput : MonoBehaviour
 
         level = Mathf.Lerp(level, raw, smoothing);     // 값이 튀지 않게 부드럽게
 
-        float p = Mathf.InverseLerp(threshold, fullAt, level);
+        float sens = MicSettings.SensMultiplier;
+        float p = Mathf.InverseLerp(threshold / sens, fullAt / sens, level);
         Power = Mathf.Max(p, debugPower);
 
         if (debugText != null && listening)

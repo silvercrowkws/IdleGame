@@ -209,7 +209,7 @@ public class BoxOpenPopup : MonoBehaviour
     {
         if (clip == null || skip) return;
         audioSource.pitch = pitch;
-        audioSource.PlayOneShot(clip, volume);
+        audioSource.PlayOneShot(clip, volume * SoundSettings.Sfx);
     }
 
     private void ClearCards()

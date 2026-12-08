@@ -307,7 +307,7 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         lastSoundIndex = i;
 
         audioSource.pitch = Random.Range(0.92f, 1.08f);
-        audioSource.PlayOneShot(flipSounds[i], flipVolume);
+        audioSource.PlayOneShot(flipSounds[i], flipVolume * SoundSettings.Sfx);
     }
 
     // ---------- 드래그 ----------

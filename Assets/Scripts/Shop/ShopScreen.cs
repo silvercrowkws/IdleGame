@@ -253,7 +253,7 @@ public class ShopScreen : MonoBehaviour
     {
         if (buyClip == null) return;
         audioSource.pitch = pitch;
-        audioSource.PlayOneShot(buyClip, buyVolume);
+        audioSource.PlayOneShot(buyClip, buyVolume * SoundSettings.Sfx);
     }
 
     // 톡 커졌다 돌아오기

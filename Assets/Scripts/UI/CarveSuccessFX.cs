@@ -93,7 +93,7 @@ public class CarveSuccessFx : MonoBehaviour
         float boardPunch = s ? 0.045f : a ? 0.03f : 0.018f;
         int confettiCount = s ? 70 : a ? 28 : 0;
 
-        if (clip != null) audioSource.PlayOneShot(clip, volume);
+        if (clip != null) audioSource.PlayOneShot(clip, volume * SoundSettings.Sfx);
         if (flash != null) flash.color = new Color(col.r, col.g, col.b, 0f);
         if (text != null) text.color = col;
 

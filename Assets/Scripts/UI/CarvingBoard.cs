@@ -11,6 +11,15 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     [SerializeField] private RawImage carvedImage;       // 파낸 자국을 그릴 층
     [SerializeField] private int brushRadius = 12;       // 조각칼 굵기(이미지 픽셀)
     [SerializeField] private float maxStrokeLength = 150f;
+
+    [Header("진동")]
+    [SerializeField] private float vibrateEveryPx = 14f;        // 손가락으로 판 거리가 이만큼 쌓일 때마다 진동이 한번 울림
+    [SerializeField] private int touchVibMs = 12;               // 화면을 처음 누를 때 나는 진동의 길이(ms)
+    [SerializeField, Range(1, 255)] private int touchVibPower = 60;     // 처음 누를 때 나는 진동의 세기
+    [SerializeField] private int carveVibMs = 8;                // 깎는 동안 나는 진동 한 번의 길이(ms)
+    [SerializeField, Range(1, 255)] private int carveVibPower = 45;     // 깎는 동안 나는 진동의 세기
+    private float vibCarry;
+
     [SerializeField] private CarveSound carveSound;
     private float strokeUsed;
 
@@ -148,6 +157,9 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
         if (finished) return;       // 완성 뒤 더 파기 금지
         strokeUsed = 0f;
 
+        vibCarry = 0f;
+        Haptics.Pulse(touchVibMs, touchVibPower);   // 깎기 시작할 때 톡
+
         if (carveSound != null) carveSound.StartStroke();
 
         hasLast = false;
@@ -183,6 +195,13 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
         SpawnChips(lastLocal, dist);
 
         if (carveSound != null) carveSound.Feed(dist);
+
+        vibCarry += dist;
+        if (vibCarry >= vibrateEveryPx)
+        {
+            vibCarry = 0f;
+            Haptics.Pulse(carveVibMs, carveVibPower);   // 깎는 동안 조금씩 드르륵
+        }
 
         strokeUsed += dist;
         last = p;
@@ -339,11 +358,13 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
             string bonus = "";
             if (reward.points > 0) bonus += $"   +{reward.points} P";
             if (reward.extraGlyph) bonus += "   보너스 자모 +1!";
+            Haptics.Success(grade);
 
             resultText.text = $"'{glyph}' 완성!   등급 {grade}   (정확도 {Accuracy * 100f:F0}%){bonus}";
         }
         else
         {
+            Haptics.Fail();
             resultText.text = $"'{glyph}' 실패...   (판 곳 {Coverage * 100f:F0}% / 벗어남 {Overshoot * 100f:F0}%)";
         }
 

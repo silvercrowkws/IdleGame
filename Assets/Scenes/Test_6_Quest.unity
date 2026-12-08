@@ -5864,6 +5864,11 @@ MonoBehaviour:
   carvedImage: {fileID: 916219986}
   brushRadius: 12
   maxStrokeLength: 50
+  vibrateEveryPx: 14
+  touchVibMs: 12
+  touchVibPower: 60
+  carveVibMs: 8
+  carveVibPower: 45
   carveSound: {fileID: 1796028735}
   carveStrength: 0.25
   roughness: 1
