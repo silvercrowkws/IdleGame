@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,10 +29,11 @@ public class TutorialOverlay : MonoBehaviour
     [Header("모양")]
     [SerializeField] private Color dimColor = new Color(0f, 0f, 0f, 0.78f);
     [SerializeField] private Color frameColor = new Color(0.878f, 0.69f, 0.251f, 1f);   // E0B040
-    [SerializeField] private float holePadding = 14f;
-    [SerializeField] private float frameThickness = 6f;
+    [SerializeField] private float holePadding = 4f;
+    [SerializeField] private float frameThickness = 4f;
     [SerializeField] private float arrowBounce = 18f;
     [SerializeField, Range(0.05f, 0.45f)] private float bubbleOffsetRatio = 0.27f;   // 화면 높이의 이만큼 위/아래에 말풍선을 둠
+    [SerializeField, Range(0.05f, 0.48f)] private float freeBubbleOffsetRatio = 0.38f; // 자유 조작 단계(막 없음)에서 말풍선을 화면 위쪽에 두는 정도
 
     [Header("글자")]
     [SerializeField] private float typeInterval = 0.03f;
@@ -44,7 +46,9 @@ public class TutorialOverlay : MonoBehaviour
     private Image[] dims;     // 0 위, 1 아래, 2 왼쪽, 3 오른쪽, 4 전체
     private Image[] frame;    // 위, 아래, 왼쪽, 오른쪽 테두리
     private RectTransform target;
-    private bool built, typing, skipConfirm, bubbleAtTop, bubbleSideSet;
+    private readonly List<Image> blockers = new List<Image>();          // 눌리지 않게 막을 칸 위에 올리는 투명 막
+    private readonly List<RectTransform> blockTargets = new List<RectTransform>();
+    private bool built, typing, skipConfirm, bubbleAtTop, bubbleSideSet, dimOn = true;
     private Coroutine typeRoutine, skipRoutine;
 
     // ---------- 준비 ----------
@@ -82,12 +86,13 @@ public class TutorialOverlay : MonoBehaviour
     }
 
     // ---------- 보이기 / 숨기기 ----------
-    public void Show(string text, RectTransform targetRect, bool showNext)
+    public void Show(string text, RectTransform targetRect, bool showNext, bool dim = true)
     {
         gameObject.SetActive(true);
         EnsureBuilt();
         Visible = true;
         target = targetRect;
+        dimOn = dim;
         bubbleSideSet = false;
 
         if (nextButton != null) nextButton.gameObject.SetActive(showNext);
@@ -100,10 +105,18 @@ public class TutorialOverlay : MonoBehaviour
 
     public void SetTarget(RectTransform targetRect) { target = targetRect; }
 
+    /// <summary> 자유 조작 단계에서 특정 칸만 눌리지 않게 막는다 (null 이면 해제) </summary>
+    public void SetBlockers(IList<RectTransform> list)
+    {
+        blockTargets.Clear();
+        if (list != null) blockTargets.AddRange(list);
+    }
+
     public void Hide()
     {
         Visible = false;
         target = null;
+        blockTargets.Clear();
         if (typeRoutine != null) { StopCoroutine(typeRoutine); typeRoutine = null; }
         gameObject.SetActive(false);
     }
@@ -176,6 +189,20 @@ public class TutorialOverlay : MonoBehaviour
         Rect area = dimRoot.rect;
         area = new Rect(-area.width * 0.5f, -area.height * 0.5f, area.width, area.height);
 
+        if (!dimOn)
+        {
+            // 자유 조작 단계: 화면을 막지 않고 말풍선만 위쪽에 둔다
+            for (int i = 0; i < 5; i++) dims[i].gameObject.SetActive(false);
+            for (int i = 0; i < 4; i++) frame[i].gameObject.SetActive(false);
+            if (arrow != null) arrow.gameObject.SetActive(false);
+            bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 0.5f);
+            bubble.pivot = new Vector2(0.5f, 0.5f);
+            bubble.anchoredPosition = new Vector2(0f, area.height * freeBubbleOffsetRatio);
+            UpdateBlockers();
+            return;
+        }
+        for (int i = 0; i < blockers.Count; i++) blockers[i].gameObject.SetActive(false);
+
         bool hasHole = target != null && target.gameObject.activeInHierarchy;
         if (!hasHole)
         {
@@ -192,7 +219,6 @@ public class TutorialOverlay : MonoBehaviour
         Rect hole = ToLocalRect(target);
         hole.xMin -= holePadding; hole.xMax += holePadding;
         hole.yMin -= holePadding; hole.yMax += holePadding;
-
         // 테두리가 화면 밖으로 잘리지 않게 안쪽으로 제한
         hole.xMin = Mathf.Max(hole.xMin, area.xMin + frameThickness);
         hole.xMax = Mathf.Min(hole.xMax, area.xMax - frameThickness);
@@ -217,6 +243,21 @@ public class TutorialOverlay : MonoBehaviour
 
         UpdateArrow(area, hole);
         PlaceBubble(area, hole);
+    }
+
+    private void UpdateBlockers()
+    {
+        while (blockers.Count < blockTargets.Count)
+            blockers.Add(MakeImage("Blocker" + blockers.Count, dimRoot, new Color(0f, 0f, 0f, 0f), true));   // 투명하지만 터치는 막음
+
+        for (int i = 0; i < blockers.Count; i++)
+        {
+            bool on = i < blockTargets.Count && blockTargets[i] != null && blockTargets[i].gameObject.activeInHierarchy;
+            blockers[i].gameObject.SetActive(on);
+            if (!on) continue;
+            Rect r = ToLocalRect(blockTargets[i]);
+            Place(blockers[i], r.xMin, r.yMin, r.width, r.height);
+        }
     }
 
     private void UpdateArrow(Rect area, Rect hole)

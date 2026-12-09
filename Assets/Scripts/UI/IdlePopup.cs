@@ -36,6 +36,16 @@ public class IdlePopup : MonoBehaviour
         clock.OnStateChanged -= OnState;
     }
 
+    public static bool IsBlocking { get; private set; }
+
+    private void Update()
+    {
+        IsBlocking = reportGroup.alpha > 0.5f || gateGroup.alpha > 0.5f;
+    }
+
+    private void OnDisable() { IsBlocking = false; }
+
+
     // 인터넷이 없으면 진행을 막는 화면을 띄운다
     private void OnState(IdleClock.ClockState s)
     {

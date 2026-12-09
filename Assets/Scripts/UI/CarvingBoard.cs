@@ -211,6 +211,7 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     public void OnPointerUp(PointerEventData e)
     {
         hasLast = false;
+        if (strokeUsed > 40f) TutorialManager.Notify("CarveStroke");   // 추가: 어느 정도 그었을 때만
     }
 
     private bool ToPixel(PointerEventData e, out Vector2Int p)
@@ -348,9 +349,10 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
 
         if (success)
         {
-            OnCarved?.Invoke(glyph, Accuracy, grade);
+            OnCarved?.Invoke(glyph, Accuracy, grade);            
             JamoInventory.Instance.Add(glyph);
             DailyQuestManager.Instance.ReportCarve(grade);
+            TutorialManager.Notify("Carved");   // 추가
             AchievementManager.Instance.ReportCarve(glyph, grade);
             if (successFx != null) successFx.Play(grade, resultText);   // (이미 넣었다면 그대로)
 
@@ -506,16 +508,12 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
 
     private void Update()
     {
-        if (pendingBlown > 0 && Time.unscaledTime >= nextBlowFlush)
-        {
-            nextBlowFlush = Time.unscaledTime + 0.5f;
-            FlushBlown();
-        }
-
         if (!IsOpen || breath == null || chips.Count == 0) return;
 
         float power = breath.Power;
         if (power <= 0f) return;
+
+        if (power > 0.2f) TutorialManager.Notify("Blown");   // 추가: 튜토리얼이 "불었다"를 알 수 있게
 
         for (int i = chips.Count - 1; i >= 0; i--)
             chips[i].Blow(windDir, windAccel * power, Time.deltaTime);

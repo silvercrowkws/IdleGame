@@ -25,7 +25,22 @@ public class TutorialTarget : MonoBehaviour
     public static RectTransform Find(string id)
     {
         if (string.IsNullOrEmpty(id)) return null;
-        return map.TryGetValue(id, out var rt) && rt != null && rt.gameObject.activeInHierarchy ? rt : null;
+        return map.TryGetValue(id, out var rt) && rt != null && IsVisible(rt) ? rt : null;
+    }
+
+    private static readonly List<CanvasGroup> groupBuf = new List<CanvasGroup>();
+
+    // 켜져 있고, 투명 처리(CanvasGroup alpha 0)된 화면 속에 있지 않은지
+    private static bool IsVisible(RectTransform rt)
+    {
+        if (!rt.gameObject.activeInHierarchy) return false;
+        rt.GetComponentsInParent(false, groupBuf);
+        foreach (var g in groupBuf)
+        {
+            if (g.alpha <= 0.01f) return false;
+            if (g.ignoreParentGroups) break;
+        }
+        return true;
     }
 
     public static void Register(string id, RectTransform rt)

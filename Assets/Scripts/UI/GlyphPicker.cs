@@ -22,6 +22,7 @@ public class GlyphPicker : MonoBehaviour
             Button b = Instantiate(buttonPrefab, transform);
             b.GetComponentInChildren<TMP_Text>().text = g;
             b.onClick.AddListener(() => Select(g));
+            TutorialTarget.Register("glyph_" + g, (RectTransform)b.transform);   // 추가: 튜토리얼이 찾을 수 있게 등록
         }
 
         board.OnClosed += Show;   // 조각을 마치면 다시 선택 화면
@@ -57,6 +58,7 @@ public class GlyphPicker : MonoBehaviour
     {
         SetVisible(false);
         board.Open(g);
+        TutorialManager.Notify("GlyphPicked:" + g);   // 추가
     }
 
     private void SetVisible(bool on)

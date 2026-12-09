@@ -29,11 +29,12 @@ public class WorkshopScreen : MonoBehaviour
     // 나가기 버튼이 부르는 함수
     public void Exit()
     {
-        if (board.IsOpen) board.Cancel();   // 조각 중이면 초기화하고 닫기
+        if (board.IsOpen) board.Cancel();
         picker.Hide();
         Apply(group, false);
         foreach (var g in normalUI) Apply(g, true);
         breath.StopListening();
+        TutorialManager.Notify("WorkshopExit");   // 추가
     }
 
     private static void Apply(CanvasGroup g, bool on)
