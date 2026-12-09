@@ -64,7 +64,7 @@ public class DailyQuestManager : Singleton<DailyQuestManager>
     [SerializeField] private Vector2Int findWordCount = new Vector2Int(3, 5);
     [SerializeField] private Vector2Int wordLength = new Vector2Int(1, 4);
     [SerializeField] private int comboTarget = 3;
-    [SerializeField] private int fieldWordCount = 3;
+    [SerializeField] private int fieldWordCount = 1;
     [SerializeField] private Vector2Int blowChipCount = new Vector2Int(20, 40);   // 불어서 날릴 나무 조각 수
 
     [Header("전문 분야 (사전 파일에서 자동 수집)")]

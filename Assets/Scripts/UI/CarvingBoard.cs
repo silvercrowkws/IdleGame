@@ -351,6 +351,7 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
             OnCarved?.Invoke(glyph, Accuracy, grade);
             JamoInventory.Instance.Add(glyph);
             DailyQuestManager.Instance.ReportCarve(grade);
+            AchievementManager.Instance.ReportCarve(glyph, grade);
             if (successFx != null) successFx.Play(grade, resultText);   // (이미 넣었다면 그대로)
 
             // 등급 보상: 포인트 + 확률로 같은 자모 +1
@@ -499,6 +500,7 @@ public class CarvingBoard : MonoBehaviour, IPointerDownHandler, IDragHandler, IP
     {
         if (pendingBlown <= 0) return;
         DailyQuestManager.Instance.Report(QuestType.BlowChips, pendingBlown);
+        AchievementManager.Instance.Report(AchKind.BlownChips, pendingBlown);
         pendingBlown = 0;
     }
 

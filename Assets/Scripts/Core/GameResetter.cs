@@ -36,13 +36,14 @@ public class GameResetter : MonoBehaviour
         MyDictionary.Instance.ResetAll();        // 나만의 사전
         DailyQuestManager.Instance.ResetAll();   // 일일 퀘스트
         ShopManager.Instance.ResetAll();         // 상점 구매 기록
+        AchievementManager.Instance.ResetAll();  // 도전 과제
 
         Debug.Log("게임을 처음 상태로 초기화했습니다.");
     }
 
     public static readonly string[] SaveFiles =
     {
-        "inventory.json", "dex.json", "mydict.json", "quest.json", "shop.json"
+        "inventory.json", "dex.json", "mydict.json", "quest.json", "shop.json", "achievements.json"
     };
 
 #if UNITY_EDITOR
@@ -55,7 +56,7 @@ public class GameResetter : MonoBehaviour
             return;
         }
         if (!EditorUtility.DisplayDialog("저장 데이터 삭제",
-                "inventory, dex, mydict, quest, shop 저장 파일을 모두 삭제합니다.\n되돌릴 수 없어요.", "삭제", "취소")) return;
+                "inventory, dex, mydict, quest, shop, achievements 저장 파일을 모두 삭제합니다.\n되돌릴 수 없어요.", "삭제", "취소")) return;
 
         int n = 0;
         foreach (string name in SaveFiles)

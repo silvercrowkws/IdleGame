@@ -216,6 +216,7 @@ public class ShopManager : Singleton<ShopManager>
                 JamoInventory.Instance.Add(g);
                 got.Add(g);
             }
+            AchievementManager.Instance.Report(AchKind.BoxOpened, 1);
             JamoInventory.Instance.Save();
             OnChanged?.Invoke();
             OnBoxOpened?.Invoke(got);

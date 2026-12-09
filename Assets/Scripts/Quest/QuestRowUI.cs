@@ -44,4 +44,25 @@ public class QuestRowUI : MonoBehaviour
         claimButton.onClick.RemoveAllListeners();
         claimButton.onClick.AddListener(() => onClaim?.Invoke());
     }
+
+    /// <summary> 도전 과제처럼 QuestData 없이 값만 넘겨서 쓰는 설정 </summary>
+    public void SetupGeneric(string desc, int progress, int target, bool claimed, string rewardLabel, Action onClaim)
+    {
+        bool isDone = progress >= target;
+        descText.text = desc;
+
+        float ratio = target > 0 ? Mathf.Clamp01((float)progress / target) : 0f;
+        progressFill.fillAmount = ratio;
+        progressFill.color = isDone ? doneColor : normalColor;
+        progressText.text = $"{Mathf.Min(progress, target)}/{target}";
+
+        bool canClaim = isDone && !claimed;
+        claimButton.gameObject.SetActive(!claimed);
+        claimButton.interactable = canClaim;
+        if (claimLabel != null) claimLabel.text = canClaim ? rewardLabel : "진행 중";
+        if (claimedMark != null) claimedMark.SetActive(claimed);
+
+        claimButton.onClick.RemoveAllListeners();
+        claimButton.onClick.AddListener(() => onClaim?.Invoke());
+    }
 }

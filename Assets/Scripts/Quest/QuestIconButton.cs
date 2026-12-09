@@ -18,6 +18,7 @@ public class QuestIconButton : MonoBehaviour
 
     private Button button;
     private DailyQuestManager mgr;
+    private AchievementManager ach;
 
     private void Awake()
     {
@@ -29,13 +30,17 @@ public class QuestIconButton : MonoBehaviour
     {
         mgr = DailyQuestManager.Instance;
         if (mgr != null) mgr.OnQuestsChanged += Refresh;
+        ach = AchievementManager.Instance;   // 이때 도전 과제 관리자가 만들어져 출석과 보상 점검을 시작한다
+        if (ach != null) ach.OnChanged += Refresh;
         Refresh();
     }
 
     private void OnDisable()
     {
         if (mgr != null) mgr.OnQuestsChanged -= Refresh;
+        if (ach != null) ach.OnChanged -= Refresh;
         mgr = null;
+        ach = null;
     }
 
     private void Update()
@@ -61,6 +66,7 @@ public class QuestIconButton : MonoBehaviour
         }
 
         countText.text = $"{mgr.CompletedCount}/{mgr.Quests.Count}";
-        if (badge != null) badge.SetActive(mgr.ClaimableCount > 0);
+        bool achClaimable = ach != null && ach.ClaimableCount > 0;
+        if (badge != null) badge.SetActive(mgr.ClaimableCount > 0 || achClaimable);
     }
 }

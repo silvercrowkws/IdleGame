@@ -274,6 +274,7 @@ public class SettingsScreen : MonoBehaviour
         MyDictionary.Instance.ResetAll();        // 나만의 사전
         DailyQuestManager.Instance.ResetAll();   // 일일 퀘스트
         ShopManager.Instance.ResetAll();         // 상점 구매 기록
+        AchievementManager.Instance.ResetAll();    // 도전 과제
 
         if (resetResultText != null) resetResultText.text = "처음 상태로 되돌렸어요.";
     }
