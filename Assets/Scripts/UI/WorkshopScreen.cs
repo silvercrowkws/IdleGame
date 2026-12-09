@@ -23,6 +23,7 @@ public class WorkshopScreen : MonoBehaviour
         Apply(group, true);
         picker.Show();
         breath.StartListening();
+        TutorialManager.Notify("WorkshopOpened");
     }
 
     // 나가기 버튼이 부르는 함수
