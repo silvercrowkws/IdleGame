@@ -78,12 +78,14 @@ public class TypesetScreen : MonoBehaviour
     {
         inventory = JamoInventory.Instance;
         inventory.OnChanged += OnCountChanged;
+        TutorialManager.LockChanged += Refresh;   // 추가
         Refresh();
     }
 
     private void OnDestroy()
     {
         if (inventory != null) inventory.OnChanged -= OnCountChanged;
+        TutorialManager.LockChanged -= Refresh;   // 추가
     }
 
     // 조판 버튼이 부르는 함수
@@ -99,6 +101,7 @@ public class TypesetScreen : MonoBehaviour
         if (resultScroll != null) resultScroll.verticalNormalizedPosition = 1f;
         Refresh();
         RefreshChainHint();
+        TutorialManager.Notify("TypesetOpened");   // 추가
     }
 
     // 나가기 버튼이 부르는 함수
@@ -106,6 +109,7 @@ public class TypesetScreen : MonoBehaviour
     {
         Apply(group, false);
         foreach (var g in normalUI) Apply(g, true);
+        TutorialManager.Notify("TypesetExit");   // 추가
     }
 
     // ---------- 입력 ----------
@@ -147,6 +151,13 @@ public class TypesetScreen : MonoBehaviour
             return;
         }
 
+        // 추가: 튜토리얼 중에는 지정한 단어만 검색 가능
+        if (TutorialManager.TypesetOnly != null && r.text != TutorialManager.TypesetOnly)
+        {
+            ShowMessage("지금은 '바다'를 만들어 볼 거예요.\nㅂ → ㅏ → ㄷ → ㅏ 순서로 눌러 주세요.");
+            return;
+        }
+
         var dict = WordDictionary.Instance;
         if (!dict.IsLoaded)
         {
@@ -177,6 +188,7 @@ public class TypesetScreen : MonoBehaviour
         {
             WordCollection.Instance.Add(r.text);   // 도감에 아직 없으면 채워 넣음 (이미 있으면 무시)
             ShowWord(r.text, meanings, "이미 찾은 단어예요. 자모는 소모되지 않았어요.");
+            TutorialManager.Notify("WordFound:" + r.text);   // 추가
             return;
         }
 
@@ -235,6 +247,7 @@ public class TypesetScreen : MonoBehaviour
 
         WordCollection.Instance.Add(r.text);
         OnWordFound?.Invoke(r.text, meanings);
+        TutorialManager.Notify("WordFound:" + r.text);   // 추가
     }
 
     // 단어의 모든 뜻에서 전문 분야를 모음 (일일 퀘스트용)
@@ -281,6 +294,11 @@ public class TypesetScreen : MonoBehaviour
         rawText.text = string.Concat(typed);
 
         foreach (var kv in keys) kv.Value.SetCount(Available(kv.Key));
+
+        // 추가: 튜토리얼 중에는 허용된 자모 키만 누를 수 있게
+        string filter = TutorialManager.KeyFilter;
+        foreach (var kv in keys) kv.Value.SetLocked(filter != null && !filter.Contains(kv.Key));
+        if (typed.Count > 0 && r.complete) TutorialManager.Notify("Typed:" + r.text);
     }
 
     private void ShowMessage(string msg)

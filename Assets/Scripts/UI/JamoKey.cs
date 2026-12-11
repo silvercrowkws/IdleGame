@@ -18,11 +18,21 @@ public class JamoKey : MonoBehaviour
         button.onClick.AddListener(() => onClick(glyph));
     }
 
+    private bool locked, has;
+
     public void SetCount(int n)
     {
         countText.text = n.ToString();
-        bool has = n > 0;
-        button.interactable = has;           // 0개면 눌리지 않음
+        has = n > 0;
+        button.interactable = has && !locked;   // 0개이거나 잠겼으면 눌리지 않음
         countText.alpha = has ? 1f : 0.35f;
+    }
+
+    // 튜토리얼 중 누르면 안 되는 키를 잠금
+    public void SetLocked(bool v)
+    {
+        locked = v;
+        if (button != null) button.interactable = has && !locked;
+        glyphText.alpha = v ? 0.3f : 1f;
     }
 }

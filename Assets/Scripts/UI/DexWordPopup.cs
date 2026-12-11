@@ -35,8 +35,10 @@ public class DexWordPopup : MonoBehaviour
     // 닫기 버튼과 바깥 배경이 부르는 함수
     public void Hide()
     {
+        bool wasOpen = IsOpen;
         if (waiting != null) { StopCoroutine(waiting); waiting = null; }
         Apply(false);
+        if (wasOpen) TutorialManager.Notify("DexWordClosed");   // 추가
     }
 
     private void Render()

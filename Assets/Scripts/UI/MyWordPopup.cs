@@ -45,8 +45,10 @@ public class MyWordPopup : MonoBehaviour
     // 닫기 버튼과 바깥 배경이 부르는 함수
     public void Hide()
     {
+        bool wasOpen = IsOpen;
         Disarm();
         Apply(false);
+        if (wasOpen) TutorialManager.Notify("MyWordClosed");   // 추가
     }
 
     // 수정 버튼이 부르는 함수

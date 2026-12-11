@@ -48,6 +48,7 @@ public class TutorialOverlay : MonoBehaviour
     private RectTransform target;
     private readonly List<Image> blockers = new List<Image>();          // 눌리지 않게 막을 칸 위에 올리는 투명 막
     private readonly List<RectTransform> blockTargets = new List<RectTransform>();
+    private float bubbleY = float.NaN;   // 말풍선 세로 위치(화면 높이 비율, 0=가운데). NaN 이면 자동
     private bool built, typing, skipConfirm, bubbleAtTop, bubbleSideSet, dimOn = true;
     private Coroutine typeRoutine, skipRoutine;
 
@@ -86,13 +87,15 @@ public class TutorialOverlay : MonoBehaviour
     }
 
     // ---------- 보이기 / 숨기기 ----------
-    public void Show(string text, RectTransform targetRect, bool showNext, bool dim = true)
+    public void Show(string text, RectTransform targetRect, bool showNext, bool dim = true, float bubbleRatio = float.NaN, bool showSkip = true)
     {
         gameObject.SetActive(true);
         EnsureBuilt();
         Visible = true;
         target = targetRect;
         dimOn = dim;
+        bubbleY = bubbleRatio;
+        if (skipButton != null) skipButton.gameObject.SetActive(showSkip);
         bubbleSideSet = false;
 
         if (nextButton != null) nextButton.gameObject.SetActive(showNext);
@@ -197,11 +200,10 @@ public class TutorialOverlay : MonoBehaviour
             if (arrow != null) arrow.gameObject.SetActive(false);
             bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 0.5f);
             bubble.pivot = new Vector2(0.5f, 0.5f);
-            bubble.anchoredPosition = new Vector2(0f, area.height * freeBubbleOffsetRatio);
+            bubble.anchoredPosition = new Vector2(0f, area.height * (float.IsNaN(bubbleY) ? freeBubbleOffsetRatio : bubbleY));
             UpdateBlockers();
             return;
         }
-        for (int i = 0; i < blockers.Count; i++) blockers[i].gameObject.SetActive(false);
 
         bool hasHole = target != null && target.gameObject.activeInHierarchy;
         if (!hasHole)
@@ -211,6 +213,7 @@ public class TutorialOverlay : MonoBehaviour
             dims[4].gameObject.SetActive(true);
             Place(dims[4], area.xMin, area.yMin, area.width, area.height);
             if (arrow != null) arrow.gameObject.SetActive(false);
+            for (int i = 0; i < blockers.Count; i++) blockers[i].gameObject.SetActive(false);
             PlaceBubble(area, null);
             return;
         }
@@ -243,6 +246,7 @@ public class TutorialOverlay : MonoBehaviour
 
         UpdateArrow(area, hole);
         PlaceBubble(area, hole);
+        UpdateBlockers();   // 강조 칸 위에 투명 막을 올려 눌리지 않게 하는 단계
     }
 
     private void UpdateBlockers()
@@ -256,7 +260,7 @@ public class TutorialOverlay : MonoBehaviour
             blockers[i].gameObject.SetActive(on);
             if (!on) continue;
             Rect r = ToLocalRect(blockTargets[i]);
-            Place(blockers[i], r.xMin, r.yMin, r.width, r.height);
+            Place(blockers[i], r.xMin - holePadding, r.yMin - holePadding, r.width + holePadding * 2f, r.height + holePadding * 2f);
         }
     }
 
@@ -287,6 +291,7 @@ public class TutorialOverlay : MonoBehaviour
             if (!bubbleSideSet || top != bubbleAtTop) { bubbleAtTop = top; bubbleSideSet = true; }
             y = (bubbleAtTop ? 1f : -1f) * area.height * bubbleOffsetRatio;
         }
+        if (!float.IsNaN(bubbleY)) y = area.height * bubbleY;   // 단계에서 위치를 정해 준 경우
         bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 0.5f);
         bubble.pivot = new Vector2(0.5f, 0.5f);
         bubble.anchoredPosition = new Vector2(0f, y);

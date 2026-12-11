@@ -96,6 +96,7 @@ public class ShopScreen : MonoBehaviour
         if (resultText != null) resultText.text = "";
         SelectGlyph(selected ?? JamoTable.All[0].ToString());
         Refresh();
+        TutorialManager.Notify("ShopOpened");
     }
 
     // 나가기 버튼이 부르는 함수
@@ -105,6 +106,7 @@ public class ShopScreen : MonoBehaviour
         Subscribe(false);
         Apply(group, false);
         foreach (var g in normalUI) Apply(g, true);
+        TutorialManager.Notify("ShopExit");
     }
 
     private static void Apply(CanvasGroup g, bool on)
@@ -126,6 +128,8 @@ public class ShopScreen : MonoBehaviour
             var row = Instantiate(rowPrefab, listRoot);
             row.name = "Row_" + d.id;
             rows.Add(row);
+            if (d.kind == ShopItemKind.JamoBox)
+                TutorialTarget.Register("shop_box_row", (RectTransform)row.transform);   // 추가
         }
 
         foreach (char ch in JamoTable.All)
@@ -204,7 +208,11 @@ public class ShopScreen : MonoBehaviour
             row.Setup(d, shop, () =>
             {
                 if (!shop.TryBuy(d)) return;
-                if (d.kind == ShopItemKind.JamoBox) return;   // 꾸러미는 자체 연출과 소리가 있음
+                if (d.kind == ShopItemKind.JamoBox)
+                {
+                    TutorialManager.Notify("BoxBought");   // 추가
+                    return;   // 꾸러미는 자체 연출과 소리가 있음
+                }
                 PlayBuy(1f);
                 row.PlayBuyFeedback();
             });

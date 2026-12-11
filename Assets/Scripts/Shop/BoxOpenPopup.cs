@@ -75,9 +75,11 @@ public class BoxOpenPopup : MonoBehaviour
 
     public void Close()
     {
+        bool wasOpen = root != null && root.activeSelf;
         if (run != null) { StopCoroutine(run); run = null; }
         ClearCards();
         root.SetActive(false);
+        if (wasOpen) TutorialManager.Notify("BoxClosed");   // 추가
     }
 
     // 배경을 누르면 연출만 건너뛴다. 닫는 것은 확인 버튼으로만

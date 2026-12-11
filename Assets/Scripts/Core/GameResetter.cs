@@ -37,6 +37,7 @@ public class GameResetter : MonoBehaviour
         DailyQuestManager.Instance.ResetAll();   // 일일 퀘스트
         ShopManager.Instance.ResetAll();         // 상점 구매 기록
         AchievementManager.Instance.ResetAll();  // 도전 과제
+        TutorialManager.ResetAll();              // 튜토리얼 기록
 
         Debug.Log("게임을 처음 상태로 초기화했습니다.");
     }

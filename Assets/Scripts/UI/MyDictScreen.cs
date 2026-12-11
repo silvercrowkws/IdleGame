@@ -98,6 +98,7 @@ public class MyDictScreen : MonoBehaviour
         inventory = JamoInventory.Instance;
         inventory.OnChanged += OnJamoChanged;
         inventory.OnInkChanged += OnInkChanged;
+        TutorialManager.LockChanged += RefreshForm;
         MyDictionary.Instance.OnChanged += OnDictChanged;
         if (typeset != null) typeset.OnRegisterRequested += OnRegisterRequested;
         if (popup != null) popup.OnEditRequested += BeginEdit;   // [수정]
@@ -112,6 +113,7 @@ public class MyDictScreen : MonoBehaviour
             inventory.OnChanged -= OnJamoChanged;
             inventory.OnInkChanged -= OnInkChanged;
         }
+        TutorialManager.LockChanged -= RefreshForm;
         if (MyDictionary.Instance != null) MyDictionary.Instance.OnChanged -= OnDictChanged;
         if (typeset != null) typeset.OnRegisterRequested -= OnRegisterRequested;
         if (popup != null) popup.OnEditRequested -= BeginEdit;   // [수정]
@@ -131,6 +133,7 @@ public class MyDictScreen : MonoBehaviour
         popup.Hide();
         WordDictionary.Instance.Ensure();
         ShowList();
+        TutorialManager.Notify("MyDictOpened");
     }
 
     // 나가기 버튼이 부르는 함수
@@ -144,6 +147,7 @@ public class MyDictScreen : MonoBehaviour
         Disarm();
         Apply(group, false);
         foreach (var g in normalUI) Apply(g, true);
+        TutorialManager.Notify("MyDictExit");
     }
 
     private void ShowList()
@@ -155,6 +159,7 @@ public class MyDictScreen : MonoBehaviour
         meaningInput.DeactivateInputField();
         Disarm();
         RebuildList();
+        book.RegisterTutorialRow("글샘", "mydict_firstword");   // 추가
     }
 
     private void ShowForm()
@@ -165,6 +170,7 @@ public class MyDictScreen : MonoBehaviour
         if (!WordDictionary.Instance.IsLoaded && dictRoutine == null)
             dictRoutine = StartCoroutine(WaitDictionary());
         RefreshForm();
+        TutorialManager.Notify("MyDictFormOpened");   // 추가
     }
 
     // "새 단어 만들기" 버튼
@@ -244,7 +250,11 @@ public class MyDictScreen : MonoBehaviour
     // 책에서 단어를 눌렀을 때
     private void OnBookWordClicked(string word)
     {
-        if (MyDictionary.Instance.TryGet(word, out MyWord entry)) popup.Show(entry);
+        if (MyDictionary.Instance.TryGet(word, out MyWord entry))
+        {
+            popup.Show(entry);
+            TutorialManager.Notify("MyWordOpened");   // 추가
+        }
     }
 
     private void UpdateCount()
@@ -332,7 +342,7 @@ public class MyDictScreen : MonoBehaviour
             rawText.text = "단어 이름은 바꿀 수 없어요";
 
             infoText.text = $"뜻 {chars}자 (기존 {oldChars}자)  늘어난 {added}자 x {inkPerMeaningChar} = 잉크 {editCost:N0}   (보유 {inventory.Ink:N0})\n"
-                          + (editHint == null ? "<color=#8FD3FF>수정할 수 있어요</color>" : $"<color=#FFB380>{editHint}</color>");
+              + (editHint == null ? "<color=#9FE8FF>수정할 수 있어요</color>" : $"<color=#FFE27A>{editHint}</color>");
             registerButton.interactable = editHint == null;
             return;
         }
@@ -346,8 +356,14 @@ public class MyDictScreen : MonoBehaviour
         string hint = Check(r, chars, cost);
 
         infoText.text = $"뜻 {chars}자 x {inkPerMeaningChar} = 잉크 {cost:N0}   (보유 {inventory.Ink:N0})\n"
-                      + (hint == null ? "<color=#8FD3FF>등록할 수 있어요</color>" : $"<color=#FFB380>{hint}</color>");
+              + (hint == null ? "<color=#9FE8FF>등록할 수 있어요</color>" : $"<color=#FFE27A>{hint}</color>");
         registerButton.interactable = hint == null;
+
+        // 추가: 튜토리얼 중에는 허용된 자모 키만 누를 수 있게 하고, 진행 신호를 보냄
+        string filter = TutorialManager.KeyFilter;
+        foreach (var kv in keys) kv.Value.SetLocked(filter != null && !filter.Contains(kv.Key));
+        if (typed.Count > 0 && r.complete) TutorialManager.Notify("MyDictTyped:" + r.text);
+        if (hint == null) TutorialManager.Notify("MyDictReady");
     }
 
     // 등록할 수 없는 이유를 돌려준다. 등록할 수 있으면 null
@@ -355,6 +371,11 @@ public class MyDictScreen : MonoBehaviour
     {
         if (typed.Count == 0) return "자모를 눌러 단어 이름을 만들어 주세요.";
         if (!r.complete) return "완성되지 않은 글자가 있어요.";
+
+        // 추가: 튜토리얼 중에는 지정한 단어만 등록 가능
+        if (TutorialManager.TypesetOnly != null && r.text != TutorialManager.TypesetOnly)
+            return $"지금은 '{TutorialManager.TypesetOnly}'을(를) 만들어 볼 거예요.";
+
         if (r.text.Length > maxWordLength) return $"단어는 {maxWordLength}글자까지예요.";
 
         var dict = WordDictionary.Instance;
@@ -363,6 +384,11 @@ public class MyDictScreen : MonoBehaviour
         if (MyDictionary.Instance.Has(r.text)) return $"'{r.text}'은(는) 이미 나만의 사전에 있어요.";
 
         if (chars == 0) return "뜻을 적어 주세요.";
+
+        // 추가: 튜토리얼 중에는 지정한 뜻만 등록 가능
+        if (TutorialManager.MeaningOnly != null && !TutorialManager.MatchesMeaning(Meaning))
+            return $"뜻을 '{TutorialManager.MeaningOnly}'(으)로 적어 주세요.";
+
         if (inventory.Ink < cost) return $"잉크가 부족해요. (필요 {cost:N0})";
         return null;
     }
@@ -445,6 +471,7 @@ public class MyDictScreen : MonoBehaviour
         meaningInput.text = "";
         ShowList();
         ShowFlash($"'{r.text}'을(를) 등록했어요!");
+        TutorialManager.Notify("MyDictRegistered");   // 추가
     }
 
     private IEnumerator DisarmLater()

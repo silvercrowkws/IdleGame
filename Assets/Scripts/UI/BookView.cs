@@ -385,4 +385,39 @@ public class BookView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         int idx = spread * rows * 2 + (isRight ? rows : 0) + line;
         return idx < words.Count ? words[idx] : null;
     }
+
+    // 튜토리얼: 책에서 특정 단어가 적힌 줄을 강조할 수 있게 위치를 등록
+    private RectTransform tutorialRow;
+
+    public void RegisterTutorialRow(string word, string targetId)
+    {
+        TutorialTarget.Unregister(targetId);
+        int idx = words.IndexOf(word);
+        if (idx < 0) return;
+
+        int local = idx - spread * rows * 2;
+        if (local < 0 || local >= rows * 2) return;   // 지금 펼친 쪽에 없음
+
+        bool isRight = local >= rows;
+        TMP_Text t = isRight ? rightText : leftText;
+        int line = isRight ? local - rows : local;
+
+        t.ForceMeshUpdate();
+        if (line >= t.textInfo.lineCount) return;
+        TMP_LineInfo li = t.textInfo.lineInfo[line];
+
+        if (tutorialRow == null)
+        {
+            var go = new GameObject("TutorialWordRow", typeof(RectTransform));
+            tutorialRow = (RectTransform)go.transform;
+            tutorialRow.pivot = new Vector2(0.5f, 0.5f);
+        }
+        RectTransform tr = t.rectTransform;
+        tutorialRow.SetParent(tr, false);
+        tutorialRow.anchorMin = tutorialRow.anchorMax = tr.pivot;
+        tutorialRow.anchoredPosition = new Vector2(tr.rect.center.x, (li.ascender + li.descender) * 0.5f);
+        tutorialRow.sizeDelta = new Vector2(tr.rect.width, li.ascender - li.descender);
+
+        TutorialTarget.Register(targetId, tutorialRow);
+    }
 }

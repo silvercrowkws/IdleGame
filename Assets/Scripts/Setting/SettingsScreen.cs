@@ -17,6 +17,9 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasGroup))]
 public class SettingsScreen : MonoBehaviour
 {
+    [Header("튜토리얼")]
+    [SerializeField] private Button tutorialReplayButton;   // "튜토리얼 다시 보기"
+
     [Header("화면 전환")]
     [SerializeField] private CanvasGroup[] normalUI;
 
@@ -82,6 +85,8 @@ public class SettingsScreen : MonoBehaviour
         if (resetButton != null) resetButton.onClick.AddListener(() => ShowConfirm(true));
         if (resetNoButton != null) resetNoButton.onClick.AddListener(() => ShowConfirm(false));
         if (resetYesButton != null) resetYesButton.onClick.AddListener(DoReset);
+
+        if (tutorialReplayButton != null) tutorialReplayButton.onClick.AddListener(ReplayTutorial);
     }
 
     // ---------- 화면 전환 ----------
@@ -274,8 +279,21 @@ public class SettingsScreen : MonoBehaviour
         MyDictionary.Instance.ResetAll();        // 나만의 사전
         DailyQuestManager.Instance.ResetAll();   // 일일 퀘스트
         ShopManager.Instance.ResetAll();         // 상점 구매 기록
-        AchievementManager.Instance.ResetAll();    // 도전 과제
+        AchievementManager.Instance.ResetAll();  // 도전 과제 (추가)
+        TutorialManager.ResetAll();              // 튜토리얼 기록 (추가)
 
         if (resetResultText != null) resetResultText.text = "처음 상태로 되돌렸어요.";
+
+        // 추가: 처음 하는 사람처럼 튜토리얼을 바로 다시 시작
+        Exit();
+        if (TutorialManager.Instance != null) TutorialManager.Instance.StartFresh();
     }
+
+    // 튜토리얼 다시 보기: 지급·실습은 건너뛰고 설명 위주로 안내
+    private void ReplayTutorial()
+    {
+        Exit();
+        if (TutorialManager.Instance != null) TutorialManager.Instance.Restart();
+    }
+
 }

@@ -23,7 +23,10 @@ EditorBuildSettings:
   - enabled: 0
     path: Assets/Scenes/Test_6_Quest.unity
     guid: aab6167d639aa1d459df5450d6370ccb
-  - enabled: 1
+  - enabled: 0
     path: Assets/Scenes/Test_7_Setting.unity
     guid: 6dc2a26fdbd62954e90fb15471b6f865
+  - enabled: 1
+    path: Assets/Scenes/Test_8_Tutorial.unity
+    guid: 7e115ff3edd0ca24b8f246c157f20647
   m_configObjects: {}

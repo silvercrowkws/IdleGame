@@ -118,6 +118,8 @@ public class DexScreen : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         byAlpha = true;
         lastWord = null;
         Rebuild();
+        RegisterTutorialRow("바다");
+        TutorialManager.Notify("DexOpened");
     }
 
     public void Exit()
@@ -126,6 +128,7 @@ public class DexScreen : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         popup.Hide();
         Apply(group, false);
         foreach (var g in normalUI) Apply(g, true);
+        TutorialManager.Notify("DexExit");
     }
 
     public void Prev() { Flip(-1); }
@@ -412,7 +415,11 @@ public class DexScreen : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         else if (RectTransformUtility.RectangleContainsScreenPoint(rightText.rectTransform, e.position, cam))
             word = WordAtLine(rightText, true, e.position, cam);
 
-        if (word != null) popup.Show(word); 
+        if (word != null)
+        {
+            popup.Show(word);
+            TutorialManager.Notify("DexWordOpened");   // 추가
+        }
     }
 
     private string WordAtLine(TMP_Text text, bool isRight, Vector2 pos, Camera cam)
@@ -429,5 +436,40 @@ public class DexScreen : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         g.alpha = on ? 1f : 0f;
         g.interactable = on;
         g.blocksRaycasts = on;
+    }
+
+    // 튜토리얼: 도감에서 특정 단어가 적힌 줄을 강조할 수 있게 위치를 등록
+    private RectTransform tutorialRow;
+
+    private void RegisterTutorialRow(string word)
+    {
+        TutorialTarget.Unregister("dex_firstword");
+        int idx = view.IndexOf(word);
+        if (idx < 0) return;
+
+        int local = idx - spread * rows * 2;
+        if (local < 0 || local >= rows * 2) return;   // 지금 펼친 쪽에 없음
+
+        bool isRight = local >= rows;
+        TMP_Text t = isRight ? rightText : leftText;
+        int line = isRight ? local - rows : local;
+
+        t.ForceMeshUpdate();
+        if (line >= t.textInfo.lineCount) return;
+        TMP_LineInfo li = t.textInfo.lineInfo[line];
+
+        if (tutorialRow == null)
+        {
+            var go = new GameObject("TutorialWordRow", typeof(RectTransform));
+            tutorialRow = (RectTransform)go.transform;
+            tutorialRow.pivot = new Vector2(0.5f, 0.5f);
+        }
+        RectTransform tr = t.rectTransform;
+        tutorialRow.SetParent(tr, false);
+        tutorialRow.anchorMin = tutorialRow.anchorMax = tr.pivot;   // 글자 영역의 피벗을 기준으로 위치를 잡음
+        tutorialRow.anchoredPosition = new Vector2(tr.rect.center.x, (li.ascender + li.descender) * 0.5f);
+        tutorialRow.sizeDelta = new Vector2(tr.rect.width, li.ascender - li.descender);
+
+        TutorialTarget.Register("dex_firstword", tutorialRow);
     }
 }
