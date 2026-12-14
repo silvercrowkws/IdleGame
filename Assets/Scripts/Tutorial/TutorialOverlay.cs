@@ -41,6 +41,8 @@ public class TutorialOverlay : MonoBehaviour
     public event Action NextClicked;
     public event Action SkipClicked;
 
+    [SerializeField] private float keypadGap = 24f;   // 말풍선과 키패드 사이 간격
+
     public bool Visible { get; private set; }
 
     private Image[] dims;     // 0 위, 1 아래, 2 왼쪽, 3 오른쪽, 4 전체
@@ -50,6 +52,9 @@ public class TutorialOverlay : MonoBehaviour
     private readonly List<RectTransform> blockTargets = new List<RectTransform>();
     private float bubbleY = float.NaN;   // 말풍선 세로 위치(화면 높이 비율, 0=가운데). NaN 이면 자동
     private bool built, typing, skipConfirm, bubbleAtTop, bubbleSideSet, dimOn = true;
+    private bool avoidKeypad;                       // true 면 말풍선을 자모 키패드 위쪽에 붙여 둠 (키패드를 가리지 않게)
+    private JamoKey[] keypadKeys = new JamoKey[0];  // 지금 화면에 보이는 자모 키들
+    private float keypadScanTime;
     private Coroutine typeRoutine, skipRoutine;
 
     // ---------- 준비 ----------
@@ -87,7 +92,7 @@ public class TutorialOverlay : MonoBehaviour
     }
 
     // ---------- 보이기 / 숨기기 ----------
-    public void Show(string text, RectTransform targetRect, bool showNext, bool dim = true, float bubbleRatio = float.NaN, bool showSkip = true)
+    public void Show(string text, RectTransform targetRect, bool showNext, bool dim = true, float bubbleRatio = float.NaN, bool showSkip = true, bool avoidKeys = false)
     {
         gameObject.SetActive(true);
         EnsureBuilt();
@@ -95,6 +100,8 @@ public class TutorialOverlay : MonoBehaviour
         target = targetRect;
         dimOn = dim;
         bubbleY = bubbleRatio;
+        avoidKeypad = avoidKeys;
+        keypadScanTime = -1f;
         if (skipButton != null) skipButton.gameObject.SetActive(showSkip);
         bubbleSideSet = false;
 
@@ -200,7 +207,8 @@ public class TutorialOverlay : MonoBehaviour
             if (arrow != null) arrow.gameObject.SetActive(false);
             bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 0.5f);
             bubble.pivot = new Vector2(0.5f, 0.5f);
-            bubble.anchoredPosition = new Vector2(0f, area.height * (float.IsNaN(bubbleY) ? freeBubbleOffsetRatio : bubbleY));
+            float fy = area.height * (float.IsNaN(bubbleY) ? freeBubbleOffsetRatio : bubbleY);
+            bubble.anchoredPosition = new Vector2(0f, KeepAboveKeypad(area, fy));
             UpdateBlockers();
             return;
         }
@@ -294,7 +302,50 @@ public class TutorialOverlay : MonoBehaviour
         if (!float.IsNaN(bubbleY)) y = area.height * bubbleY;   // 단계에서 위치를 정해 준 경우
         bubble.anchorMin = bubble.anchorMax = new Vector2(0.5f, 0.5f);
         bubble.pivot = new Vector2(0.5f, 0.5f);
-        bubble.anchoredPosition = new Vector2(0f, y);
+        bubble.anchoredPosition = new Vector2(0f, KeepAboveKeypad(area, y));
+    }
+
+    // 키패드를 쓰는 단계: 말풍선의 아래쪽 끝을 키패드 맨 윗줄 바로 위(keypadGap 만큼 띄움)에 붙인다.
+    // 비율이 아니라 키패드 위치를 기준으로 하니 어떤 화면 비율에서도 키패드를 침범하지 않는다.
+    private float KeepAboveKeypad(Rect area, float y)
+    {
+        if (!avoidKeypad) return y;
+
+        if (keypadScanTime < 0f || Time.unscaledTime - keypadScanTime > 0.5f)
+        {
+            keypadScanTime = Time.unscaledTime;
+            keypadKeys = FindObjectsOfType<JamoKey>();
+        }
+
+        bool found = false;
+        float top = float.MinValue;
+        for (int i = 0; i < keypadKeys.Length; i++)
+        {
+            var k = keypadKeys[i];
+            if (k == null || !IsReallyVisible(k.transform)) continue;   // 다른 화면의 키패드(알파 0)는 제외
+            Rect r = ToLocalRect((RectTransform)k.transform);
+            if (r.yMax > top) top = r.yMax;
+            found = true;
+        }
+        if (!found) return y;
+
+        float h = bubble.rect.height * bubble.lossyScale.y / Mathf.Max(0.0001f, dimRoot.lossyScale.y);
+        float center = top + keypadGap + h * 0.5f;          // 말풍선 아래 끝 = 키패드 윗줄 + 간격
+        return Mathf.Min(center, area.yMax - h * 0.5f);     // 화면 위로 나가지 않게
+    }
+
+    // 꺼져 있거나 CanvasGroup 알파가 0 인 화면 안의 칸은 "안 보임"으로 본다
+    private static bool IsReallyVisible(Transform t)
+    {
+        if (!t.gameObject.activeInHierarchy) return false;
+        for (Transform p = t; p != null; p = p.parent)
+        {
+            var g = p.GetComponent<CanvasGroup>();
+            if (g == null) continue;
+            if (g.alpha <= 0.01f) return false;
+            if (g.ignoreParentGroups) break;
+        }
+        return true;
     }
 
     // ---------- 좌표 ----------

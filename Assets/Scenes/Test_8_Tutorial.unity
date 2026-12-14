@@ -17509,8 +17509,8 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1848302201}
   - {fileID: 1634389803}
+  - {fileID: 1848302201}
   m_Father: {fileID: 323986601}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -27942,6 +27942,7 @@ MonoBehaviour:
   bubbleOffsetRatio: 0.27
   freeBubbleOffsetRatio: 0.3
   typeInterval: 0.03
+  keypadGap: 24
 --- !u!1 &1568603952
 GameObject:
   m_ObjectHideFlags: 0
@@ -30819,7 +30820,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 366d18686932bf64ab01370cbc546909, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b4fb8cc50e137604696610662836b823, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

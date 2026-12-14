@@ -34,6 +34,6 @@ public class ChainView : MonoBehaviour
 
         text.text = hint == ""
             ? "끝말잇기 시작 전"
-            : $"이을 글자 <b>{hint}</b> · 콤보 {inventory.Combo}";
+            : $"이을 글자 <b>{hint}</b> · 끝말잇기 콤보 {inventory.Combo}";
     }
 }

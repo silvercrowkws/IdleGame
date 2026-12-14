@@ -25,6 +25,7 @@ public class TutorialStep
     public bool hideSkip;               // true 면 이 단계에서 "건너뛰기" 버튼을 숨김
     public string skipFlag;       // 이 기록이 이미 있으면 이 단계를 건너뜀 (한 번 끝낸 실습·지급을 다시 하지 않게)
     public bool targetNoClick;    // true 면 강조한 칸을 눌러도 반응하지 않게 막음 (설명만 하는 칸)
+    public bool avoidKeypad;      // true 면 말풍선이 자모 키패드를 가리지 않게 키패드 위쪽에 둠
     public Func<bool> skipWhen;   // true 를 돌려주면 이 단계를 건너뜀
     public bool skipIfMissing;    // 강조할 칸이 지금 화면에 없으면 이 단계를 건너뜀 (이미 그 화면을 벗어난 경우)
 
@@ -34,7 +35,7 @@ public class TutorialStep
                         string jumpEvent = null, string jumpTo = null, string[] blockIds = null, bool skipIfMissing = false,
                         float bubbleY = float.NaN, bool hideSkip = false,
                         string skipFlag = null, bool targetNoClick = false,
-                        Func<bool> skipWhen = null)
+                        Func<bool> skipWhen = null, bool avoidKeypad = false)
     {
         this.id = id; this.text = text; this.targetId = targetId; this.showNext = showNext;
         this.waitEvent = waitEvent; this.onEnter = onEnter; this.onExit = onExit;
@@ -42,7 +43,7 @@ public class TutorialStep
         this.checkpoint = checkpoint; this.rewindEvent = rewindEvent;
         this.jumpEvent = jumpEvent; this.jumpTo = jumpTo; this.blockIds = blockIds; this.skipIfMissing = skipIfMissing;
         this.bubbleY = bubbleY; this.hideSkip = hideSkip;
-        this.skipFlag = skipFlag; this.targetNoClick = targetNoClick; this.skipWhen = skipWhen;
+        this.skipFlag = skipFlag; this.targetNoClick = targetNoClick; this.skipWhen = skipWhen; this.avoidKeypad = avoidKeypad;
     }
 }
 
@@ -111,13 +112,36 @@ public class TutorialManager : MonoBehaviour
     private static readonly string[] DictPopupBlock = { "mypopup_delete", "mypopup_edit" };
     private readonly List<RectTransform> blockBuf = new List<RectTransform>();
 
+    // 이미 '글샘'이 나만의 사전에 있으면(직접 등록했거나 예전 기록이 남은 경우) 등록 실습은 할 수 없으니 건너뜀
+    private static bool DictExists()
+    {
+        return MyDictionary.Instance != null && MyDictionary.Instance.Has("글샘");
+    }
+
     private List<TutorialStep> BuildSteps()
     {
         return new List<TutorialStep>
         {
+            // ===== 0. 소개 =====
+            new TutorialStep("b_intro1",
+                "어서 오세요! 여기는 <color=#E0B040>집현전</color>이에요.",
+                showNext: true, checkpoint: true),
+
+            new TutorialStep("b_intro2",
+                "저는 글자를 새기는 <color=#E0B040>각수</color>예요. 이곳에서 당신의 글자 만들기를 도와드릴게요.",
+                showNext: true),
+
+            new TutorialStep("b_intro3",
+                "집현전은 글을 만들고 모으는 곳이에요. 자모를 모아 <color=#E0B040>단어</color>를 만들고, 도감을 채워 가요.",
+                showNext: true),
+
+            new TutorialStep("b_intro4",
+                "그럼 집현전을 간단히 소개해 드릴게요.",
+                showNext: true),
+
             // ===== 1. 방치 시스템 =====
             new TutorialStep("b_idle",
-                "각수가 공방에서 열심히 일하고 있어요.\n<color=#E0B040>다음 자모</color> 시간이 되면 자모와 잉크를 하나씩 만들어 줘요.",
+                "저는 공방에서 열심히 글자를 새기고 있어요.\n<color=#E0B040>다음 자모</color> 시간이 되면 자모와 잉크를 하나씩 만들어 드려요.",
                 targetId: "idle_timer", showNext: true, checkpoint: true),
 
             new TutorialStep("b_offline",
@@ -175,7 +199,7 @@ public class TutorialManager : MonoBehaviour
             new TutorialStep("c_type",
                 "<color=#E0B040>ㅂ → ㅏ → ㄷ → ㅏ</color> 순서로 눌러서 '바다'를 만들어 보세요.",
                 showNext: false, waitEvent: "Typed:바다", freeInput: true, rewindEvent: "TypesetExit",
-                blockIds: TypesetBlock, bubbleY: 0f, skipFlag: "word"),
+                blockIds: TypesetBlock, bubbleY: 0f, skipFlag: "word", avoidKeypad: true),
 
             new TutorialStep("c_search",
                 "'바다'가 만들어졌어요! <color=#E0B040>검색</color> 버튼을 눌러 보세요.",
@@ -223,26 +247,26 @@ public class TutorialManager : MonoBehaviour
 
             new TutorialStep("d_dictNew",
                 "하나 등록해 볼게요!\n<color=#E0B040>새 단어 만들기</color>를 눌러 보세요.",
-                targetId: "mydict_new", showNext: false, waitEvent: "MyDictFormOpened", skipFlag: "dict"),
+                targetId: "mydict_new", showNext: false, waitEvent: "MyDictFormOpened", skipFlag: "dict", skipWhen: DictExists),
 
             new TutorialStep("d_dictGrant",
                 "단어 이름은 <color=#E0B040>'글샘'</color>으로 해 볼게요.\n필요한 자모와 잉크를 드릴게요!",
-                showNext: true, skipFlag: "dict",
+                showNext: true, skipFlag: "dict", skipWhen: DictExists,
                 onEnter: () => { GrantDictItems(); SetTypesetLock("글샘", "ㄱㅡㄹㅅㅐㅁ", "글이 솟아나는 샘"); }),
 
             new TutorialStep("d_dictType",
                 "<color=#E0B040>ㄱ → ㅡ → ㄹ → ㅅ → ㅐ → ㅁ</color> 순서로 눌러서 '글샘'을 만들어 보세요.",
                 showNext: false, waitEvent: "MyDictTyped:글샘", freeInput: true, blockIds: DictBlock,
-                bubbleY: 0f, skipFlag: "dict", jumpEvent: "MyDictRegistered", jumpTo: "d_dictDone"),
+                bubbleY: 0f, skipFlag: "dict", skipWhen: DictExists, jumpEvent: "MyDictRegistered", jumpTo: "d_dictDone", avoidKeypad: true),
 
             new TutorialStep("d_dictMeaning",
                 "이번엔 <color=#E0B040>뜻</color>을 적어 보세요.\n<color=#E0B040>글이 솟아나는 샘</color>이라고 그대로 적어 주세요.",
-                showNext: false, waitEvent: "MyDictReady", freeInput: true, blockIds: DictBlock, skipFlag: "dict", bubbleY: -0.22f,
+                showNext: false, waitEvent: "MyDictReady", freeInput: true, blockIds: DictBlock, skipFlag: "dict", skipWhen: DictExists, bubbleY: -0.22f,
                 jumpEvent: "MyDictRegistered", jumpTo: "d_dictDone"),
 
             new TutorialStep("d_dictRegister",
                 "<color=#E0B040>등록</color> 버튼을 눌러 보세요.\n실수를 막으려고 <color=#E0B040>두 번</color> 눌러야 등록돼요.",
-                targetId: "mydict_register", showNext: false, waitEvent: "MyDictRegistered", skipFlag: "dict", bubbleY: -0.15f),
+                targetId: "mydict_register", showNext: false, waitEvent: "MyDictRegistered", skipFlag: "dict", skipWhen: DictExists, bubbleY: -0.15f),
 
             new TutorialStep("d_dictCheck",
                 "'글샘'이 나만의 사전에 등록됐어요!\n단어를 눌러서 내가 적은 뜻을 확인해 보세요.",
@@ -501,7 +525,7 @@ public class TutorialManager : MonoBehaviour
         if (s == null) return;
         string text = s.textFunc != null ? s.textFunc() : s.text;
         overlay.SetBlockers(null);   // 앞 단계의 막을 걷어냄
-        overlay.Show(text, TutorialTarget.Find(s.targetId), s.showNext, !s.freeInput, s.bubbleY, !s.hideSkip);
+        overlay.Show(text, TutorialTarget.Find(s.targetId), s.showNext, !s.freeInput, s.bubbleY, !s.hideSkip, s.avoidKeypad);
         retryTarget = s.targetId != null;
     }
 

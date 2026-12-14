@@ -279,7 +279,7 @@ public class TypesetScreen : MonoBehaviour
         string hint = WordChain.Hint(inventory.LastChainWord);
         chainText.text = hint == ""
             ? "끝말잇기\n<size=80%>첫 단어를 찾아 보세요</size>"
-            : $"이을 글자  <b>{hint}</b>\n<size=80%>콤보 {inventory.Combo}</size>";
+            : $"이을 글자  <b>{hint}</b>\n<size=80%>끝말잇기 콤보 {inventory.Combo}</size>";
     }
 
     private void Refresh()

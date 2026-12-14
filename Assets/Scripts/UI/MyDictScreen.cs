@@ -84,6 +84,7 @@ public class MyDictScreen : MonoBehaviour
 
         meaningInput.characterLimit = maxMeaningLength;
         meaningInput.onValueChanged.AddListener(_ => RefreshForm());
+        meaningInput.onEndEdit.AddListener(_ => { if (open && FormVisible) RefreshForm(); });
         meaningInput.onSelect.AddListener(_ => StartLiveWatch());       // 입력창을 누르면 확인 시작
         meaningInput.onDeselect.AddListener(_ => OnFieldDeselected());  // 벗어나면 확인 끝
         defaultRegisterLabel = registerLabel.text;
@@ -363,7 +364,9 @@ public class MyDictScreen : MonoBehaviour
         string filter = TutorialManager.KeyFilter;
         foreach (var kv in keys) kv.Value.SetLocked(filter != null && !filter.Contains(kv.Key));
         if (typed.Count > 0 && r.complete) TutorialManager.Notify("MyDictTyped:" + r.text);
-        if (hint == null) TutorialManager.Notify("MyDictReady");
+        //if (hint == null) TutorialManager.Notify("MyDictReady");
+        if (hint == null && TutorialManager.MeaningOnly != null && !meaningInput.isFocused)
+            TutorialManager.Notify("MyDictReady");
     }
 
     // 등록할 수 없는 이유를 돌려준다. 등록할 수 있으면 null
