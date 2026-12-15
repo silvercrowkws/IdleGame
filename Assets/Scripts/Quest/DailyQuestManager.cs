@@ -411,16 +411,29 @@ public class DailyQuestManager : Singleton<DailyQuestManager>
         return true;
     }
 
-    /// <summary>올클리어 보상(포인트) 수령. 전부 완료했고 아직 안 받았을 때만 성공.</summary>
-    public bool ClaimBonus()
+    /// <summary>
+    /// 올클리어 보상(포인트) 수령. 아직 못 받은 퀘스트 잉크도 같이 받는다. multiplier=2면 광고 보상 2배.
+    /// </summary>
+    /// <param name="multiplier"></param>
+    /// <returns></returns>
+    public bool ClaimBonus(int multiplier = 1)
     {
         if (!ready || save.bonusClaimed || !AllCompleted) return false;
 
+        // 못 받은 퀘스트 잉크 보상을 한꺼번에 지급
+        foreach (var q in save.quests)
+        {
+            if (!q.IsDone || q.claimed) continue;
+            q.claimed = true;
+            JamoInventory.Instance.AddInk(inkReward);
+        }
+
+        int points = allClearPoints * Mathf.Max(1, multiplier);
         save.bonusClaimed = true;
-        JamoInventory.Instance.AddPoints(allClearPoints);
-        JamoInventory.Instance.Save();   // 바로 저장
-        Changed();
-        OnBonusClaimed?.Invoke(allClearPoints);
+        JamoInventory.Instance.AddPoints(points);
+        JamoInventory.Instance.Save();   // 잉크·포인트 함께 저장
+        Changed();                       // 목록이 "수령 완료"로 바뀜
+        OnBonusClaimed?.Invoke(points);
         return true;
     }
 

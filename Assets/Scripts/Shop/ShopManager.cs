@@ -233,6 +233,27 @@ public class ShopManager : Singleton<ShopManager>
         return true;
     }
 
+    [Header("광고 무료 꾸러미")]
+    [SerializeField] private int freeBoxJamo = 10;   // 광고로 받는 꾸러미의 자모 수 (포인트로 사는 건 10개)
+
+    // 광고를 보고 받는 무료 꾸러미 (포인트는 쓰지 않음)
+    public bool GiveFreeBox()
+    {
+        EnsureLoaded();
+
+        var got = new List<string>();
+        for (int i = 0; i < Mathf.Max(1, freeBoxJamo); i++)
+        {
+            string g = JamoTable.RandomGlyph();
+            JamoInventory.Instance.Add(g);
+            got.Add(g);
+        }
+        JamoInventory.Instance.Save();
+        OnChanged?.Invoke();
+        OnBoxOpened?.Invoke(got);   // 꾸러미 열기 연출이 그대로 나옴
+        return true;
+    }
+
     /// <summary> 쌍자음·ㅒㅖ·복합 모음처럼 잘 안 나오는 자모 </summary>
     public static bool IsRareGlyph(string glyph)
         => !string.IsNullOrEmpty(glyph) && "ㄲㄸㅃㅆㅉㅒㅖㅘㅙㅚㅝㅞㅟㅢ".IndexOf(glyph[0]) >= 0;

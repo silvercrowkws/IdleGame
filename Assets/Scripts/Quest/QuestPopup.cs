@@ -41,6 +41,16 @@ public class QuestPopup : MonoBehaviour
     [SerializeField] private CanvasGroup bonusGroup;     // 버튼에 붙인 Canvas Group (반투명 표현용)
     [SerializeField, Range(0f, 1f)] private float inactiveAlpha = 0.4f;
 
+    [Header("올클리어 광고 2배 (오른쪽 버튼)")]
+    [SerializeField] private Button bonusAdButton;
+    [SerializeField] private TMP_Text bonusAdLabel;
+    [SerializeField] private CanvasGroup bonusAdGroup;   // 광고 버튼의 Canvas Group (반투명용)
+    [SerializeField] private float bonusGap = 16f;   // 두 버튼 사이 간격
+
+    private bool bonusAdBusy;
+    private float bonusAdMsgUntil, bonusAdTimer;
+    private float bonusMinX, bonusMaxX, bonusOffMinX, bonusOffMaxX;   // 원래 한 개일 때의 가로 범위
+
     [Header("효과음")]
     [SerializeField] private AudioClip claimClip;        // 퀘스트 보상 수령 (띠링~)
     [SerializeField] private AudioClip bonusClip;        // 올클리어 보상 수령
@@ -65,6 +75,15 @@ public class QuestPopup : MonoBehaviour
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (dimCloseButton != null) dimCloseButton.onClick.AddListener(Close);
         if (bonusButton != null) bonusButton.onClick.AddListener(OnBonusClicked);
+
+        if (bonusButton != null)
+        {
+            var br = (RectTransform)bonusButton.transform;
+            bonusMinX = br.anchorMin.x; bonusMaxX = br.anchorMax.x;
+            bonusOffMinX = br.offsetMin.x; bonusOffMaxX = br.offsetMax.x;
+        }
+        if (bonusAdButton != null) bonusAdButton.onClick.AddListener(OnBonusAdClicked);
+
         if (dailyTabButton != null) dailyTabButton.onClick.AddListener(() => SetTab(Tab.Daily));
         if (achTabButton != null) achTabButton.onClick.AddListener(() => SetTab(Tab.Achievement));
     }
@@ -82,6 +101,7 @@ public class QuestPopup : MonoBehaviour
         Paint(dailyTabButton, tab == Tab.Daily);
         Paint(achTabButton, tab == Tab.Achievement);
         if (bonusButton != null) bonusButton.gameObject.SetActive(tab == Tab.Daily);
+        if (bonusAdButton != null && tab != Tab.Daily) bonusAdButton.gameObject.SetActive(false);   // 추가
     }
 
     private void Paint(Button b, bool selected)
@@ -140,12 +160,21 @@ public class QuestPopup : MonoBehaviour
 
     private void Update()
     {
-        // 팝업이 열려 있을 때만 남은 시간을 1초마다 갱신
         if (!IsOpen) return;
+
+        // 광고 준비 상태: 0.3초마다 (1초 타이머보다 위에 있어야 함)
+        bonusAdTimer -= Time.unscaledDeltaTime;
+        if (bonusAdTimer <= 0f && tab == Tab.Daily && DailyQuestManager.Instance != null)
+        {
+            bonusAdTimer = 0.3f;
+            RefreshBonusAd(DailyQuestManager.Instance);
+        }
+
+        // 팝업이 열려 있을 때만 남은 시간을 1초마다 갱신
         if (Time.unscaledTime < nextTimerUpdate) return;
         nextTimerUpdate = Time.unscaledTime + 1f;
         UpdateResetText();
-        if (tab == Tab.Achievement) RefreshAchievements();   // 콤보·상점 단계처럼 알아서 오르는 값 반영
+        if (tab == Tab.Achievement) RefreshAchievements();
     }
 
     private void Refresh()
@@ -229,7 +258,8 @@ public class QuestPopup : MonoBehaviour
     private void OnBonusClicked()
     {
         var mgr = DailyQuestManager.Instance;
-        if (mgr != null && mgr.ClaimBonus())   // 성공하면 OnQuestsChanged 로 Refresh 가 다시 불린다
+        int mul = AdManager.AdsRemoved ? 2 : 1;
+        if (mgr != null && mgr.ClaimBonus(mul))
             PlaySfx(bonusClip);
     }
 
@@ -245,16 +275,84 @@ public class QuestPopup : MonoBehaviour
 
         bool claimed = mgr.BonusClaimed;
         bool canClaim = mgr.AllCompleted && !claimed;
+        bool adMode = !claimed && bonusAdButton != null && !AdManager.AdsRemoved;   // 수령 전엔 두 버튼 모두 표시
+        int basePts = mgr.AllClearPoints;
 
         bonusButton.interactable = canClaim;
         if (bonusGroup != null) bonusGroup.alpha = canClaim ? 1f : inactiveAlpha;
+        if (bonusAdGroup != null) bonusAdGroup.alpha = canClaim ? 1f : inactiveAlpha;
+        if (bonusAdButton != null) bonusAdButton.gameObject.SetActive(adMode);
+        LayoutBonus(adMode);
 
         if (bonusLabel != null)
         {
             if (claimed) bonusLabel.text = "전부 완료 보상 수령 완료";
-            else if (canClaim) bonusLabel.text = $"전부 완료! 포인트 +{mgr.AllClearPoints} 받기";
-            else bonusLabel.text = $"전부 완료 보상  포인트 +{mgr.AllClearPoints}";
+            else if (AdManager.AdsRemoved) bonusLabel.text = canClaim ? $"전부 완료! 포인트 +{basePts * 2} 받기" : $"전부 완료 보상  포인트 +{basePts * 2}";
+            else if (adMode) bonusLabel.text = canClaim ? $"포인트 +{basePts} 받기" : $"전부 완료 보상 +{basePts}";
+            else bonusLabel.text = canClaim ? $"전부 완료! 포인트 +{basePts} 받기" : $"전부 완료 보상  포인트 +{basePts}";
         }
+        RefreshBonusAd(mgr);
+    }
+
+    // 광고 버튼이 있으면 원래 버튼 자리를 반으로 나눠 좌우로, 없으면 원래대로
+    private void LayoutBonus(bool withAd)
+    {
+        var b = (RectTransform)bonusButton.transform;
+
+        if (!withAd || bonusAdButton == null)
+        {
+            SetBonusX(b, bonusMinX, bonusMaxX, bonusOffMinX, bonusOffMaxX);
+            return;
+        }
+
+        var a = (RectTransform)bonusAdButton.transform;
+        float mid = (bonusMinX + bonusMaxX) * 0.5f;
+        SetBonusX(b, bonusMinX, mid, bonusOffMinX, -bonusGap * 0.5f);
+        SetBonusX(a, mid, bonusMaxX, bonusGap * 0.5f, bonusOffMaxX);
+    }
+
+    private static void SetBonusX(RectTransform r, float minX, float maxX, float offMin, float offMax)
+    {
+        r.anchorMin = new Vector2(minX, r.anchorMin.y);
+        r.anchorMax = new Vector2(maxX, r.anchorMax.y);
+        r.offsetMin = new Vector2(offMin, r.offsetMin.y);
+        r.offsetMax = new Vector2(offMax, r.offsetMax.y);
+    }
+
+    private void RefreshBonusAd(DailyQuestManager mgr)
+    {
+        if (bonusAdButton == null || !bonusAdButton.gameObject.activeSelf || bonusAdLabel == null) return;
+        if (Time.unscaledTime < bonusAdMsgUntil) return;
+
+        bool canClaim = mgr.AllCompleted && !mgr.BonusClaimed;
+        bool ready = AdManager.Instance != null && AdManager.Instance.IsReady;
+        bonusAdButton.interactable = canClaim && ready && !bonusAdBusy;
+
+        if (!canClaim) bonusAdLabel.text = $"광고 보고 포인트 +{mgr.AllClearPoints * 2}";
+        else bonusAdLabel.text = ready ? $"광고 보고 포인트 +{mgr.AllClearPoints * 2} 받기" : "광고 준비 중";
+    }
+
+    private void OnBonusAdClicked()
+    {
+        var mgr = DailyQuestManager.Instance;
+        if (mgr == null || bonusAdBusy || AdManager.Instance == null) return;
+        if (!mgr.AllCompleted || mgr.BonusClaimed) return;
+
+        bonusAdBusy = true;
+        bonusAdButton.interactable = false;
+
+        AdManager.Instance.ShowRewarded(
+            () =>
+            {
+                bonusAdBusy = false;
+                if (mgr.ClaimBonus(2)) PlaySfx(bonusClip);   // 성공하면 Refresh가 다시 불린다
+            },
+            msg =>
+            {
+                bonusAdBusy = false;
+                bonusAdLabel.text = "다시 시도해 주세요";
+                bonusAdMsgUntil = Time.unscaledTime + 2f;
+            });
     }
 
     private void UpdateResetText()

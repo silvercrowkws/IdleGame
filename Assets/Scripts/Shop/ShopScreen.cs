@@ -59,6 +59,15 @@ public class ShopScreen : MonoBehaviour
     [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.4f);
     [SerializeField] private Color normalColor = Color.white;
 
+    [Header("광고 무료 꾸러미")]
+    [SerializeField] private Button freeBoxButton;
+    [SerializeField] private TMP_Text freeBoxLabel;
+    [SerializeField] private int freeBoxPerDay = 3;
+
+    private const string FreeBoxKey = "free_box";
+    private bool freeBoxBusy;
+    private float freeBoxTimer;
+
     private CanvasGroup group;
     private readonly List<ShopRowUI> rows = new List<ShopRowUI>();
     private readonly Dictionary<string, TMP_Text> glyphLabels = new Dictionary<string, TMP_Text>();
@@ -79,9 +88,19 @@ public class ShopScreen : MonoBehaviour
         if (buy5Button != null) buy5Button.onClick.AddListener(() => BuySelected(bulkCount));
         if (sell1Button != null) sell1Button.onClick.AddListener(() => SellSelected(false));
         if (sellAllButton != null) sellAllButton.onClick.AddListener(() => SellSelected(true));
+        if (freeBoxButton != null) freeBoxButton.onClick.AddListener(OnFreeBoxClicked);
     }
 
     private void OnDestroy() => Subscribe(false);
+
+    private void Update()
+    {
+        if (freeBoxButton == null || group.alpha < 0.5f) return;
+        freeBoxTimer -= Time.unscaledDeltaTime;
+        if (freeBoxTimer > 0f) return;
+        freeBoxTimer = 0.3f;
+        RefreshFreeBox();   // 광고 준비 상태와 날짜 변경을 계속 반영
+    }
 
     // ---------- 화면 전환 ----------
     // 상점 탭 버튼이 부르는 함수
@@ -223,6 +242,7 @@ public class ShopScreen : MonoBehaviour
             kv.Value.text = $"{kv.Key}\n<size=55%>{inv.Count(kv.Key)}</size>";
 
         RefreshSelected();
+        RefreshFreeBox();
     }
 
     private void SelectGlyph(string g)
@@ -297,5 +317,43 @@ public class ShopScreen : MonoBehaviour
         PlayBuy(count > 1 ? 1.12f : 1f);
         if (glyphLabels.TryGetValue(selected, out var label)) StartCoroutine(Punch(label.transform, 0.45f, 0.3f));
         if (selectedText != null) StartCoroutine(Punch(selectedText.transform, 0.12f, 0.25f));
+    }
+
+    private void RefreshFreeBox()
+    {
+        if (freeBoxButton == null || freeBoxLabel == null) return;
+
+        int left = AdLimits.Remaining(FreeBoxKey, freeBoxPerDay);
+        bool ready = AdManager.Instance != null && AdManager.Instance.IsReady;
+
+        freeBoxButton.interactable = left > 0 && ready && !freeBoxBusy;
+
+        if (left <= 0) freeBoxLabel.text = "오늘은 모두 받음";
+        else if (!ready) freeBoxLabel.text = "광고 준비 중";
+        else freeBoxLabel.text = (AdManager.AdsRemoved ? "무료 꾸러미" : "광고 무료 꾸러미") + $" {left}/{freeBoxPerDay}";
+    }
+
+    private void OnFreeBoxClicked()
+    {
+        if (freeBoxBusy || AdManager.Instance == null) return;
+        if (AdLimits.Remaining(FreeBoxKey, freeBoxPerDay) <= 0) return;
+
+        freeBoxBusy = true;
+        freeBoxButton.interactable = false;
+
+        AdManager.Instance.ShowRewarded(
+            () =>
+            {
+                freeBoxBusy = false;
+                AdLimits.Use(FreeBoxKey);
+                ShopManager.Instance.GiveFreeBox();
+                RefreshFreeBox();
+            },
+            msg =>
+            {
+                freeBoxBusy = false;
+                if (resultText != null) resultText.text = msg;   // 아래 패널에 안내
+                RefreshFreeBox();
+            });
     }
 }
