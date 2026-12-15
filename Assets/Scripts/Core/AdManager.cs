@@ -283,7 +283,7 @@ public class AdManager : MonoBehaviour
     [ContextMenu("테스트: 광고 제거 켜기")]
     private void DebugAdsRemovedOn() { SetAdsRemoved(true); Debug.Log("[Ad] 광고 제거 켜짐"); }
 
-    [ContextMenu("테스트: 광고 제거 끄기")]
+    [ContextMenu("테스트: 광고 제거 끄기")] 
     private void DebugAdsRemovedOff() { SetAdsRemoved(false); Debug.Log("[Ad] 광고 제거 꺼짐"); }
 
     // 플레이 중에 이 컴포넌트 우클릭 → "테스트: 광고 보여주기"
