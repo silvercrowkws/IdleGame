@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using GoogleMobileAds.Api;
 using GoogleMobileAds.Common;
 using GoogleMobileAds.Ump.Api;
@@ -23,9 +24,46 @@ public class AdManager : MonoBehaviour
     // 구글이 공개한 Android 보상형 테스트 광고 ID
     private const string TestRewardedId = "ca-app-pub-3940256099942544/5224354917";
 
+    [Tooltip("개발용 빌드에서 광고 상태를 화면에 글자로 보여 준다 (정식 빌드에서는 코드가 빠져서 안 보임)")]
+    [SerializeField] private bool showOnScreenLog = true;
+
     private RewardedAd rewarded;
-    private bool sdkReady, loading, showing;
-    private int retry;
+    private bool sdkReady, loading, showing, initStarted;
+    private int retry, consentRetry;
+
+    // ---------- 화면 로그 (개발용 빌드에서만 화면에 표시) ----------
+    private static readonly List<string> logLines = new List<string>();
+
+    private static void Log(string msg, bool warn = false)
+    {
+        if (warn) Debug.LogWarning(msg); else Debug.Log(msg);
+#if DEVELOPMENT_BUILD
+        if (msg.Length > 90) msg = msg.Substring(0, 90) + "...";
+        logLines.Add(msg);
+        while (logLines.Count > 8) logLines.RemoveAt(0);
+#endif
+    }
+
+#if DEVELOPMENT_BUILD
+    private GUIStyle logStyle;
+    private void OnGUI()
+    {
+        if (!showOnScreenLog || logLines.Count == 0) return;
+
+        int fs = Mathf.Max(16, Screen.height / 75);
+        if (logStyle == null)
+        {
+            logStyle = new GUIStyle(GUI.skin.label) { fontSize = fs, wordWrap = false };
+            logStyle.normal.textColor = Color.yellow;
+        }
+        float lineH = fs * 1.35f;
+        var rect = new Rect(8, Screen.height * 0.30f, Screen.width - 16, lineH * logLines.Count + 10);
+        GUI.color = new Color(0, 0, 0, 0.65f);
+        GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(rect, string.Join("\n", logLines), logStyle);
+    }
+#endif
 
     // ---------- 광고 제거 (인앱결제로 구매) ----------
     // 광고 제거를 산 사람은 광고를 보지 않고도 보상형 혜택을 바로 받는다
@@ -64,7 +102,7 @@ public class AdManager : MonoBehaviour
 
     private void Start()
     {
-        Debug.Log("[Ad] AdManager 시작 (광고 단위: " + UnitId + ")");
+        Log("[Ad] 시작 / 단위 " + UnitId);
 
 #if UNITY_EDITOR
         // 에디터에는 동의 창이 없으므로 확인을 건너뛰고 바로 SDK를 켠다
@@ -77,6 +115,7 @@ public class AdManager : MonoBehaviour
     // ---------- 1. 개인정보 동의 (필요한 지역에서만 창이 뜸) ----------
     private void GatherConsent()
     {
+        Log("[Ad] 동의 정보 확인 중...");
         var request = new ConsentRequestParameters();
 
         ConsentInformation.Update(request, (FormError updateError) =>
@@ -84,7 +123,9 @@ public class AdManager : MonoBehaviour
             MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 if (updateError != null)
-                    Debug.LogWarning("[Ad] 동의 정보 확인 실패: " + updateError.Message);
+                    Log("[Ad] 동의 정보 확인 실패: " + updateError.Message, true);
+                else
+                    Log("[Ad] 동의 정보 확인 완료");
 
                 // 동의 창이 필요한 지역이면 보여 주고, 아니면 그냥 지나감
                 ConsentForm.LoadAndShowConsentFormIfRequired((FormError formError) =>
@@ -92,7 +133,9 @@ public class AdManager : MonoBehaviour
                     MobileAdsEventExecutor.ExecuteInUpdate(() =>
                     {
                         if (formError != null)
-                            Debug.LogWarning("[Ad] 동의 창 오류: " + formError.Message);
+                            Log("[Ad] 동의 창 오류: " + formError.Message, true);
+                        else
+                            Log("[Ad] 동의 단계 끝");
                         InitSdk();
                     });
                 });
@@ -103,7 +146,7 @@ public class AdManager : MonoBehaviour
     // ---------- 2. SDK 켜기 ----------
     private void InitSdk()
     {
-        if (sdkReady) return;
+        if (sdkReady || initStarted) return;
 
         // 동의가 안 돼서 광고를 요청할 수 없는 상태면 켜지 않음 (에디터는 확인 생략)
 #if !UNITY_EDITOR
@@ -112,19 +155,30 @@ public class AdManager : MonoBehaviour
         if (false)
 #endif
         {
-            Debug.Log("[Ad] 광고 요청 불가 (동의 필요)");
+            // 네트워크가 잠깐 안 돼서 확인이 실패한 경우를 위해, 30초 뒤에 처음부터 다시 시도 (최대 6번)
+            consentRetry++;
+            Log("[Ad] 광고 요청 불가 -> " + (consentRetry <= 6 ? "30초 뒤 재시도 " + consentRetry + "/6" : "포기"), true);
+            if (consentRetry <= 6) StartCoroutine(RetryConsent(30f));
             return;
         }
 
+        initStarted = true;
+        Log("[Ad] SDK 켜는 중...");
         MobileAds.Initialize(_ =>
         {
             MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 sdkReady = true;
-                Debug.Log("[Ad] SDK 준비 완료");
+                Log("[Ad] SDK 준비 완료");
                 Load();
             });
         });
+    }
+
+    private IEnumerator RetryConsent(float sec)
+    {
+        yield return new WaitForSecondsRealtime(sec);
+        GatherConsent();
     }
 
     // ---------- 3. 광고 미리 불러오기 ----------
@@ -132,6 +186,7 @@ public class AdManager : MonoBehaviour
     {
         if (!sdkReady || loading || IsReady) return;
         loading = true;
+        Log("[Ad] 광고 불러오는 중...");
 
         if (rewarded != null) { rewarded.Destroy(); rewarded = null; }
 
@@ -143,14 +198,14 @@ public class AdManager : MonoBehaviour
 
                 if (error != null || ad == null)
                 {
-                    Debug.LogWarning("[Ad] 불러오기 실패: " + (error != null ? error.GetMessage() : "null"));
+                    Log("[Ad] 불러오기 실패 (코드 " + (error != null ? error.GetCode().ToString() : "-") + "): " + (error != null ? error.GetMessage() : "null"), true);
                     ScheduleRetry();
                     return;
                 }
 
                 retry = 0;
                 rewarded = ad;
-                Debug.Log("[Ad] 광고 준비됨");
+                Log("[Ad] 광고 준비됨");
                 ReadyChanged?.Invoke(true);
             });
         });
@@ -210,7 +265,7 @@ public class AdManager : MonoBehaviour
             MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 showing = false;
-                Debug.LogWarning("[Ad] 재생 실패: " + error.GetMessage());
+                Log("[Ad] 재생 실패: " + error.GetMessage(), true);
                 ReadyChanged?.Invoke(false);
                 rewarded = null;
                 onFail?.Invoke("광고를 재생하지 못했어요. 잠시 후 다시 시도해 주세요.");
