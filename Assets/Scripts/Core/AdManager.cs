@@ -31,6 +31,31 @@ public class AdManager : MonoBehaviour
     private bool sdkReady, loading, showing, initStarted;
     private int retry, consentRetry;
 
+    // ---------- 광고 SDK 콜백(다른 스레드)을 메인 스레드에서 실행하기 위한 줄 ----------
+    // 플러그인 기본 실행기는 SDK를 켜기 전에는 동작하지 않아서, 동의 확인 단계에서 멈추는 문제가 있었다.
+    // 그래서 이 스크립트가 직접 줄을 만들어 Update에서 처리한다.
+    private static readonly Queue<Action> mainQueue = new Queue<Action>();
+
+    private static void RunOnMain(Action a)
+    {
+        lock (mainQueue) mainQueue.Enqueue(a);
+    }
+
+    private void Update()
+    {
+        while (true)
+        {
+            Action a;
+            lock (mainQueue)
+            {
+                if (mainQueue.Count == 0) break;
+                a = mainQueue.Dequeue();
+            }
+            try { a(); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+    }
+
     // ---------- 화면 로그 (개발용 빌드에서만 화면에 표시) ----------
     private static readonly List<string> logLines = new List<string>();
 
@@ -109,7 +134,15 @@ public class AdManager : MonoBehaviour
         InitSdk();
 #else
         GatherConsent();
+        StartCoroutine(Watchdog());
 #endif
+    }
+
+    // 20초가 지나도 SDK가 안 켜졌으면 화면 로그에 알려 준다 (원인 찾기용)
+    private IEnumerator Watchdog()
+    {
+        yield return new WaitForSecondsRealtime(20f);
+        if (!sdkReady) Log("[Ad] 20초째 SDK 안 켜짐 (initStarted=" + initStarted + ")", true);
     }
 
     // ---------- 1. 개인정보 동의 (필요한 지역에서만 창이 뜸) ----------
@@ -120,7 +153,7 @@ public class AdManager : MonoBehaviour
 
         ConsentInformation.Update(request, (FormError updateError) =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            RunOnMain(() =>
             {
                 if (updateError != null)
                     Log("[Ad] 동의 정보 확인 실패: " + updateError.Message, true);
@@ -130,7 +163,7 @@ public class AdManager : MonoBehaviour
                 // 동의 창이 필요한 지역이면 보여 주고, 아니면 그냥 지나감
                 ConsentForm.LoadAndShowConsentFormIfRequired((FormError formError) =>
                 {
-                    MobileAdsEventExecutor.ExecuteInUpdate(() =>
+                    RunOnMain(() =>
                     {
                         if (formError != null)
                             Log("[Ad] 동의 창 오류: " + formError.Message, true);
@@ -166,7 +199,7 @@ public class AdManager : MonoBehaviour
         Log("[Ad] SDK 켜는 중...");
         MobileAds.Initialize(_ =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            RunOnMain(() =>
             {
                 sdkReady = true;
                 Log("[Ad] SDK 준비 완료");
@@ -192,7 +225,7 @@ public class AdManager : MonoBehaviour
 
         RewardedAd.Load(UnitId, new AdRequest(), (RewardedAd ad, LoadAdError error) =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            RunOnMain(() =>
             {
                 loading = false;
 
@@ -249,7 +282,7 @@ public class AdManager : MonoBehaviour
 
         ad.OnAdFullScreenContentClosed += () =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            RunOnMain(() =>
             {
                 showing = false;
                 ReadyChanged?.Invoke(false);
@@ -262,7 +295,7 @@ public class AdManager : MonoBehaviour
 
         ad.OnAdFullScreenContentFailed += (AdError error) =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() =>
+            RunOnMain(() =>
             {
                 showing = false;
                 Log("[Ad] 재생 실패: " + error.GetMessage(), true);
@@ -275,7 +308,7 @@ public class AdManager : MonoBehaviour
 
         ad.Show((Reward reward) =>
         {
-            MobileAdsEventExecutor.ExecuteInUpdate(() => earned = true);
+            RunOnMain(() => earned = true);
         });
     }
 
@@ -283,7 +316,7 @@ public class AdManager : MonoBehaviour
     [ContextMenu("테스트: 광고 제거 켜기")]
     private void DebugAdsRemovedOn() { SetAdsRemoved(true); Debug.Log("[Ad] 광고 제거 켜짐"); }
 
-    [ContextMenu("테스트: 광고 제거 끄기")] 
+    [ContextMenu("테스트: 광고 제거 끄기")]
     private void DebugAdsRemovedOff() { SetAdsRemoved(false); Debug.Log("[Ad] 광고 제거 꺼짐"); }
 
     // 플레이 중에 이 컴포넌트 우클릭 → "테스트: 광고 보여주기"
